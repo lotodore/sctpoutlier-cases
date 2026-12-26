@@ -1,0 +1,50 @@
+sctpoutlier 1
+test    usrsctp_issue779
+title   usrsctp loses an unordered message that arrives during a stream reset
+link    https://github.com/sctplab/usrsctp/issues/779
+testobj usrsctp
+
+# A message can be sent as unordered. It has no sequence number (SSN), and the
+# receiver has to ignore the field for it. usrsctp does not always do so: while it
+# has to defer a stream reset because data is missing, it sets newer messages aside,
+# even those on other streams. When it performs the reset, it treats all of them as
+# ordered and compares the meaningless number with the expected one.
+#
+# What happens then depends on the number of ordered messages the stream has received
+# before. With one, as in this test, the unordered message is lost without any error,
+# although usrsctp has acknowledged it. The issue describes the other cases, in which
+# usrsctp aborts the association.
+
+setup   testobj   role=server
+
+# Without this option, usrsctp rejects the stream resets of the diagtool.
+setup   testobj   sctp.enable_stream_reset=on
+
+# Stream resets are an extension (RE-CONFIG) that has to be announced.
+setup   diagtool  sctp.init ext=reconfig streams=3
+connect diagtool
+
+# An ordered message on stream 2, it has SSN 0. From now on, usrsctp expects SSN 1.
+send    diagtool  sctp.data sid=2 as first
+
+# The last message on stream 1 gets its transmission number (TSN), but is not sent
+# yet, as if it had been lost. The reset of stream 1 has to wait for it.
+hold    diagtool  sctp.data sid=1 as lost
+send    diagtool  sctp.reconfig out_reset sids=1 last_tsn=lost.tsn as reset1
+wait    diagtool  sctp.reconfig_resp req=reset1.seq result=in_progress
+
+# The unordered message. usrsctp sets it aside until the reset of stream 1 is done,
+# although stream 2 is not affected by it.
+send    diagtool  sctp.data sid=2 unordered=on as unordered
+
+# The missing message arrives, and usrsctp can perform the reset. It acknowledges
+# everything, so a sender would never send the unordered message again.
+release diagtool  lost
+wait    diagtool  sctp.sack cum_tsn>=unordered.tsn
+
+# Another ordered message on stream 2. When the application has received it, the
+# unordered message should have been delivered long ago.
+send    diagtool  sctp.data sid=2 as next
+wait    testobj   sctp.message of=next
+
+check   testobj   no sctp.message of=unordered   # usrsctp has acknowledged the unordered message, but the application has only received the one that was sent after it

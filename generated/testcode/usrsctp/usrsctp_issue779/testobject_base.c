@@ -1,0 +1,189 @@
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
+/*
+ * The functions of testobject_base.h.
+ *
+ * usrsctp does not open any network sockets here. It hands its packets to
+ * send_packet(), and receive_packets() hands the packets of the diagtool to
+ * usrsctp.
+ */
+#include "testobject_base.h"
+
+#include <arpa/inet.h>
+#include <errno.h>
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <pthread.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* Ports. All of them are used on local addresses only, nothing leaves this computer. */
+#define CONTROL_PORT 9898    /* TCP, connection to the diagtool */
+#define DIAGTOOL_PORT 9899   /* SCTP over UDP, the diagtool */
+#define TESTOBJECT_PORT 9900 /* SCTP over UDP, this program */
+#define SCTP_PORT 5000       /* in the SCTP header, inside of UDP, for both sides */
+
+/* Buffer sizes in bytes. */
+#define MAX_PACKET_SIZE 65536     /* larger than any UDP packet (65507) */
+#define MAX_MESSAGE_SIZE 1024     /* the tests only send short texts */
+
+FILE *to_diagtool;
+static int udp_socket; /* carries the SCTP packets */
+
+/*
+ * Ends the program if something failed that always has to work. The test would
+ * be worthless otherwise.
+ */
+void check(bool ok, const char *what)
+{
+	if (!ok) {
+		fprintf(stderr, "error: %s (last system error: %s)\n", what, strerror(errno));
+		exit(EXIT_FAILURE);
+	}
+}
+
+/* Returns the address of a port on this computer. */
+static struct sockaddr_in localhost(uint16_t port)
+{
+	struct sockaddr_in addr = { .sin_family = AF_INET, .sin_port = htons(port) };
+
+	addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	return addr;
+}
+
+/*
+ * Called by usrsctp to send a packet. An error is ignored: the packet is lost
+ * then, and SCTP has to cope with lost packets anyway.
+ */
+static int send_packet(void *addr, void *packet, size_t length, uint8_t tos, uint8_t set_df)
+{
+	(void)addr;
+	(void)tos;
+	(void)set_df;
+	send(udp_socket, packet, length, 0);
+	return 0;
+}
+
+/*
+ * Thread that passes the packets of the diagtool to usrsctp. Ends when the
+ * socket reports an error, which happens after the diagtool has exited.
+ */
+static void *receive_packets(void *unused)
+{
+	static char packet[MAX_PACKET_SIZE];
+	ssize_t length;
+
+	while ((length = recv(udp_socket, packet, MAX_PACKET_SIZE, 0)) > 0) {
+		check(length < MAX_PACKET_SIZE, "received packet does not fit into the buffer");
+		usrsctp_conninput(&udp_socket, packet, (size_t)length, 0);
+	}
+	return unused;
+}
+
+/* Connects to the diagtool, which has to be started first. */
+static void connect_to_diagtool(void)
+{
+	struct sockaddr_in addr = localhost(CONTROL_PORT);
+	int on = 1, control_socket;
+
+	control_socket = socket(AF_INET, SOCK_STREAM, 0);
+	check(control_socket >= 0, "socket");
+	check(connect(control_socket, (struct sockaddr *)&addr, sizeof addr) == 0, "connect, is the diagtool running?");
+	/* Send every line immediately, the diagtool is waiting for it. */
+	check(setsockopt(control_socket, IPPROTO_TCP, TCP_NODELAY, &on, sizeof on) == 0, "TCP_NODELAY");
+	to_diagtool = fdopen(control_socket, "w");
+	check(to_diagtool != NULL, "fdopen");
+	check(setvbuf(to_diagtool, NULL, _IOLBF, 0) == 0, "setvbuf");
+}
+
+/* Opens the UDP socket. It only accepts packets of the diagtool. */
+static void open_udp_socket(void)
+{
+	struct sockaddr_in own_addr = localhost(TESTOBJECT_PORT), diagtool_addr = localhost(DIAGTOOL_PORT);
+
+	udp_socket = socket(AF_INET, SOCK_DGRAM, 0);
+	check(udp_socket >= 0, "socket");
+	check(bind(udp_socket, (struct sockaddr *)&own_addr, sizeof own_addr) == 0, "bind");
+	check(connect(udp_socket, (struct sockaddr *)&diagtool_addr, sizeof diagtool_addr) == 0, "connect");
+}
+
+/* Starts usrsctp and returns an SCTP socket that uses the UDP socket above. */
+static struct socket *open_sctp_socket(void)
+{
+	struct sockaddr_conn addr = { .sconn_family = AF_CONN, .sconn_port = htons(SCTP_PORT) };
+	struct socket *sock;
+	pthread_t thread;
+	int on = 1;
+
+	usrsctp_init(0, send_packet, NULL);
+	/* AF_CONN needs any unique pointer as address. */
+	usrsctp_register_address(&udp_socket);
+	addr.sconn_addr = &udp_socket;
+	check(pthread_create(&thread, NULL, receive_packets, NULL) == 0, "pthread_create");
+
+	sock = usrsctp_socket(AF_CONN, SOCK_STREAM, IPPROTO_SCTP, NULL, NULL, 0, NULL);
+	check(sock != NULL, "usrsctp_socket");
+	check(usrsctp_bind(sock, (struct sockaddr *)&addr, sizeof addr) == 0, "usrsctp_bind");
+	/* Provides stream and sequence number of every received message. */
+	set_option(sock, IPPROTO_SCTP, SCTP_RECVRCVINFO, &on, sizeof on);
+	return sock;
+}
+
+/* Prepares everything and returns an SCTP socket. */
+struct socket *start(void)
+{
+	connect_to_diagtool();
+	open_udp_socket();
+	return open_sctp_socket();
+}
+
+/* Sets a socket option. A test makes no sense if one of its settings is missing. */
+void set_option(struct socket *sock, int level, int option, const void *value, socklen_t size)
+{
+	check(usrsctp_setsockopt(sock, level, option, value, size) == 0, "usrsctp_setsockopt");
+}
+
+/*
+ * Waits until the diagtool has established the association. The diagtool starts
+ * as soon as it receives the id. This has to be after usrsctp_listen(), because
+ * usrsctp rejects an association before. The diagtool compares the id with its
+ * own one, so that programs of different tests are not mixed up.
+ */
+struct socket *accept_association(struct socket *sock, const char *id)
+{
+	struct socket *assoc;
+
+	check(usrsctp_listen(sock, 1) == 0, "usrsctp_listen");
+	fprintf(to_diagtool, "test %s\n", id);
+	assoc = usrsctp_accept(sock, NULL, NULL);
+	check(assoc != NULL, "usrsctp_accept");
+	return assoc;
+}
+
+/*
+ * Waits for the next message and returns its length. Returns 0 or less when the
+ * association has ended.
+ */
+static ssize_t receive_message(struct socket *assoc, char *text, size_t size, struct sctp_rcvinfo *info)
+{
+	socklen_t info_size = sizeof *info, addr_size = 0;
+	unsigned int info_type;
+	int flags = 0;
+	ssize_t length;
+
+	length = usrsctp_recvv(assoc, text, size, NULL, &addr_size, info, &info_size, &info_type, &flags);
+	if (length > 0)
+		check(flags & MSG_EOR, "received message does not fit into the buffer");
+	return length;
+}
+
+/* Reports every message the application receives until the association ends. */
+void report_messages(struct socket *assoc)
+{
+	char text[MAX_MESSAGE_SIZE];
+	struct sctp_rcvinfo info;
+	ssize_t length;
+
+	while ((length = receive_message(assoc, text, sizeof text, &info)) > 0)
+		fprintf(to_diagtool, "received \"%.*s\" sid=%u ssn=%u\n", (int)length, text, info.rcv_sid, info.rcv_ssn);
+	fprintf(to_diagtool, "association ended\n");
+}

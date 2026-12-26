@@ -1,17 +1,16 @@
 # sctpoutlier-cases
 
-Reproduces known problems of SCTP stacks, packet by packet. Every test consists of
-two small programs that run against each other:
+Reproduces known problems of SCTP implementations, packet by packet. Every test consists
+of two small programs that run against each other:
 
 - the **diagtool** (Rust) sends hand-made SCTP packets over UDP and can deviate from
   the protocol wherever the test needs it,
-- the **testobject** is an ordinary application on top of the stack under test:
+- the **testobject** is an ordinary application on top of the implementation under test:
   [usrsctp](https://github.com/sctplab/usrsctp) (C) or
   [dcsctp](https://github.com/webrtc/dcsctp) (Rust).
 
-Every test was made for one of the two stacks, and its name starts with this stack.
-The other stack runs the same test as a cross-check, nothing is expected to be
-reproduced there.
+Every test was made for one of the two implementations, and its name says which one. The
+other one runs the same test as a cross-check, nothing is expected to be reproduced there.
 
 ## What the test programs do and do not do
 
@@ -19,14 +18,14 @@ reproduced there.
   If a test uses other local addresses, its README says so.
 - They communicate over a TCP connection, port 9898, to coordinate the test execution.
 - They do not read or write files and they do not start other programs.
-- They need nothing except the Rust standard library and the stack under test, for
-  usrsctp also pthread, for dcsctp also the crates it depends on. The Rust code in
+- They need nothing except the Rust standard library and the implementation under test,
+  for usrsctp also pthread, for dcsctp also the crates it depends on. The Rust code in
   this repository contains NO `unsafe`.
 
 ## Files
 
 The code of a test is meant to be read before it is run. It is in
-`generated/testcode/<stack>/<test>/`. For usrsctp, it consists of six files:
+`generated/testcode/<implementation>/<test>/`. For usrsctp, it consists of six files:
 
 | File | Content |
 |---|---|
@@ -73,6 +72,7 @@ there is one, end the testobject with Ctrl+C.
 |---|---|
 | `usrsctp_issue760` | [usrsctp issue #760](https://github.com/sctplab/usrsctp/issues/760): messages from before a stream reset are delivered after it |
 | `usrsctp_pr780` | [usrsctp pull request #780](https://github.com/sctplab/usrsctp/pull/780): the sender falls silent although data is unacknowledged |
+| `usrsctp_issue779` | [usrsctp issue #779](https://github.com/sctplab/usrsctp/issues/779): an unordered message that arrives during a stream reset is acknowledged, but lost |
 | `dcsctp_pr187` | [dcsctp pull request #187](https://github.com/webrtc/dcsctp/pull/187): dcsctp reports the wrong sequence number for an abandoned message |
 
 `usrsctp_pr780` is a race. It is not reproduced in every run, and the rate depends
@@ -102,15 +102,15 @@ The exit code is 0 if the bug has occurred at least once. With `--expect fixed`
 it is 0 if the bug has never occurred. It is 1 if the expectation was not met and
 2 after an error.
 
-Without `--testobj`, both commands use the stack the test was made for. `--testobj
-dcsctp` selects the variant for dcsctp:
+Without `--testobj`, both commands use the implementation the test was made for.
+`--testobj dcsctp` selects the variant for dcsctp:
 
 ```
 cargo outlier build usrsctp_issue760 --testobj dcsctp
 cargo outlier run usrsctp_issue760 --testobj dcsctp --repeat 100 --expect fixed
 ```
 
-### Another version of the stack
+### Another version of the implementation
 
 `build` accepts the location of another version:
 
