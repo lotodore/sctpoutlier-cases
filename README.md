@@ -85,7 +85,7 @@ specifications in `testspecs/`. This program is not needed to reproduce a bug. I
 both programs with the commands from above and runs them repeatedly:
 
 ```
-cargo install --git https://github.com/lotodore/sctpoutlier
+cargo install --git https://github.com/lotodore/sctpoutlier sctpoutlier
 cargo outlier build usrsctp_issue760
 cargo outlier run usrsctp_issue760 --repeat 100
 ```
