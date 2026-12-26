@@ -117,6 +117,9 @@ cargo outlier run usrsctp_issue760 --testobj dcsctp --repeat 100 --expect fixed
 
 ### Another version of the implementation
 
+The README of a test names a version with the bug if its specification contains one
+(`affected`). `build` then prints whether it has found the same version.
+
 `build` accepts the location of another version:
 
 - `--usrsctp <prefix>`: where usrsctp is installed, the directory that contains
