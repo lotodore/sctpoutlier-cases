@@ -6,11 +6,13 @@ of two small programs that run against each other:
 - the **diagtool** (Rust) sends hand-made SCTP packets over UDP and can deviate from
   the protocol wherever the test needs it,
 - the **testobject** is an ordinary application on top of the implementation under test:
-  [usrsctp](https://github.com/sctplab/usrsctp) (C) or
-  [dcsctp](https://github.com/webrtc/dcsctp) (Rust).
+  [usrsctp](https://github.com/sctplab/usrsctp) (C),
+  [dcsctp](https://github.com/webrtc/dcsctp) (Rust) or cppdcsctp, which is our name for
+  the [C++ version of dcsctp](https://webrtc.googlesource.com/src/+/refs/heads/main/net/dcsctp/)
+  in WebRTC.
 
-Every test was made for one of the two implementations, and its name says which one. The
-other one runs the same test as a cross-check, nothing is expected to be reproduced there.
+Every test was made for one of these implementations, and its name says which one. The
+others run the same test as a cross-check, nothing is expected to be reproduced there.
 
 ## What the test programs do and do not do
 
@@ -19,7 +21,8 @@ other one runs the same test as a cross-check, nothing is expected to be reprodu
 - They communicate over a TCP connection, port 9898, to coordinate the test execution.
 - They do not read or write files and they do not start other programs.
 - They need nothing except the Rust standard library and the implementation under test,
-  for usrsctp also pthread, for dcsctp also the crates it depends on. The Rust code in
+  for usrsctp also pthread, for dcsctp also the crates it depends on, for cppdcsctp also
+  pthread and the C++ standard library. The Rust code in
   this repository contains NO `unsafe`.
 
 ## Files
@@ -35,7 +38,8 @@ The code of a test is meant to be read before it is run. It is in
 | `diagtool_base.rs`, `testobject_base.c`, `testobject_base.h` | common code |
 
 Start with `diagtool.rs`. For dcsctp, the testobject consists of `testobject.rs`,
-`testobject_base.rs`, `Cargo.toml` and `Cargo.lock`.
+`testobject_base.rs`, `Cargo.toml` and `Cargo.lock`. For cppdcsctp, the files are the same
+as for usrsctp, but in C++ (`.cc`).
 
 ## Run a test
 
@@ -104,7 +108,7 @@ it is 0 if the bug has never occurred. It is 1 if the expectation was not met an
 2 after an error.
 
 Without `--testobj`, both commands use the implementation the test was made for.
-`--testobj dcsctp` selects the variant for dcsctp:
+`--testobj` selects another one, for example dcsctp:
 
 ```
 cargo outlier build usrsctp_issue760 --testobj dcsctp
@@ -125,6 +129,28 @@ git clone https://github.com/webrtc/dcsctp ../dcsctp
 cargo outlier build dcsctp_pr187 --dcsctp ../dcsctp
 cargo outlier run dcsctp_pr187 --repeat 100 --expect fixed
 ```
+
+### cppdcsctp
+
+There is no package of the C++ version of dcsctp, so it has to be built first. The script
+[build-cppdcsctp.sh](https://github.com/lotodore/sctpoutlier/blob/main/tools/build-cppdcsctp.sh)
+does this on Linux and macOS. It needs git and a C++20 compiler, but nothing else from
+sctpoutlier. Please read it before you run it:
+
+```
+curl -fO https://raw.githubusercontent.com/lotodore/sctpoutlier/main/tools/build-cppdcsctp.sh
+sh build-cppdcsctp.sh ~/cppdcsctp
+```
+
+`build` needs the directory, `run` does not:
+
+```
+cargo outlier build usrsctp_issue760 --testobj cppdcsctp --cppdcsctp ~/cppdcsctp
+cargo outlier run usrsctp_issue760 --testobj cppdcsctp --repeat 100 --expect fixed
+```
+
+A commit ID of WebRTC as the second argument of the script selects another version, in a
+directory of its own.
 
 ## Test specifications
 
