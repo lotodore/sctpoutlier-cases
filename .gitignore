@@ -1,0 +1,8 @@
+/feature_request.md
+/generated/crosscheck/
+/generated/testbin/
+/generated/testlog/
+/generated/gist/
+/generated/testcode/*/*/diagtool
+/generated/testcode/*/*/testobject
+/generated/testcode/*/*/target/

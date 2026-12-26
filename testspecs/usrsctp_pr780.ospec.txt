@@ -1,0 +1,70 @@
+sctpoutlier 1
+test    usrsctp_pr780
+title   usrsctp stops retransmitting although data is unacknowledged
+link    https://github.com/sctplab/usrsctp/pull/780
+testobj usrsctp
+
+# usrsctp counts its running retransmission timers. If a timer expires while the
+# application is sending, this counter can become wrong. Later, usrsctp does not
+# start the timer again when it has to, and lost data is never retransmitted.
+#
+# The bug is a race between two threads of usrsctp. It does not occur in every
+# run, and how often it occurs depends on the computer. Repeat the test if
+# necessary.
+
+setup   testobj   role=server
+
+# A short retransmission timeout (RTO) makes the race more likely and the test
+# shorter.
+setup   testobj   sctp.rto=20ms
+
+# If usrsctp does not send anything for this long, it checks the path with a
+# HEARTBEAT. The test uses this to recognize that usrsctp has stopped sending. It
+# has to be longer than a correct retransmission takes, which is about three times
+# the timeout.
+setup   testobj   sctp.heartbeat=5*sctp.rto
+
+# Send every message immediately, and have enough space to keep on sending while
+# nothing is acknowledged.
+setup   testobj   sctp.nodelay=on
+setup   testobj   sctp.sndbuf=2M
+
+setup   diagtool  sctp.init streams=1
+connect diagtool
+
+# The testobject sends without a break and the diagtool acknowledges nothing. The
+# retransmission timer expires again and again, while the application is sending.
+# This is where the race happens. Go on after the third retransmission of the
+# first message.
+stop    diagtool  sctp.sack log=off
+flood   testobj   sctp.message sid=0 as load until=load_ends
+wait    diagtool  sctp.data of=load rtx>=3 log=off
+sync    load_ends log=off
+
+# Acknowledge everything. The association looks healthy again, but the counter
+# remains wrong.
+resume  diagtool  sctp.sack log=off
+wait    testobj   sctp.dry
+sync    all_acknowledged log=off
+
+# The testobject sends ten messages, each after the previous one has been
+# acknowledged. Late acknowledgements (SACK) look like a slow network, so that
+# usrsctp calculates a timeout above the maximum.
+delay   diagtool  sctp.sack by=sctp.rto/2
+send    testobj   sctp.message sid=0 count=10 each=sctp.dry as measure
+sync    rtt_measured
+
+# The testobject sends one last message, which is not acknowledged. usrsctp has
+# to retransmit it.
+stop    diagtool  sctp.sack
+sync    no_more_sacks
+send    testobj   sctp.message sid=0 as last
+wait    diagtool  sctp.data of=last
+
+# What comes first? A fixed usrsctp retransmits the message. If a HEARTBEAT comes
+# instead, usrsctp was idle and has forgotten about it.
+check   diagtool  no sctp.data rtx of=last before sctp.heartbeat   # the last message was not retransmitted, usrsctp was idle instead
+
+# Ask usrsctp itself whether the last message is still outstanding.
+sync    observed
+check   testobj   sctp.status unack>=1                             # usrsctp knows that it is unacknowledged, so it should have been retransmitted

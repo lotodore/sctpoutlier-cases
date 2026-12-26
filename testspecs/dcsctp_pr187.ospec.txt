@@ -1,0 +1,50 @@
+sctpoutlier 1
+test    dcsctp_pr187
+title   dcsctp reports the wrong sequence number for an abandoned message
+link    https://github.com/webrtc/dcsctp/pull/187
+testobj dcsctp
+
+# An application can limit how often a message is retransmitted (partial
+# reliability). When dcsctp abandons such a message, it tells its peer not to wait
+# for it any longer. This chunk (FORWARD-TSN) contains the sequence number (SSN) of
+# the abandoned message in its stream.
+#
+# These numbers have 16 bits and start again with 0 after 65535. They are compared
+# like the hours of a clock: seen from 0, only the numbers up to 32767 are ahead.
+# dcsctp looks for the greatest number of all abandoned messages and starts with 0,
+# so it never finds one from 32768 on. It reports 0 instead.
+#
+# As a result, the peer does not know that it has to skip the abandoned message. It
+# may wait for this message forever and deliver nothing that is sent on the stream
+# after it.
+
+setup   testobj   role=server
+
+# Messages can only be abandoned if the peer supports FORWARD-TSN.
+setup   diagtool  sctp.init ext=forward_tsn streams=1
+connect diagtool
+
+# Later, the diagtool is going to act as if the message "abandoned" had been lost on
+# its way. It acknowledges everything else.
+drop    diagtool  sctp.data of=abandoned
+
+# The first 32768 messages use the sequence numbers from 0 to 32767. All of them
+# arrive. The packets are not logged, because there are so many of them.
+send    testobj   sctp.message sid=0 count=32768 as earlier
+wait    testobj   sctp.dry
+sync    half_of_all_numbers log=off
+
+# From now on, every packet is logged.
+sync    ready
+
+# The next message has the sequence number 32768. It must not be retransmitted, so
+# it is abandoned.
+send    testobj   sctp.message sid=0 max_rtx=0 as abandoned
+
+# Each of these messages leads to an acknowledgement (SACK) that reports the gap.
+# After the third one, dcsctp considers the message before them as lost, without
+# waiting for a timeout.
+send    testobj   sctp.message sid=0 count=3 as later
+
+# A fixed dcsctp reports the sequence number of the abandoned message.
+check   diagtool  sctp.forward_tsn of=abandoned ssn!=abandoned.ssn   # dcsctp has skipped the abandoned message, but has not reported its sequence number
