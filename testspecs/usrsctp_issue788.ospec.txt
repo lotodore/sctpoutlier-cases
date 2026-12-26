@@ -1,0 +1,50 @@
+sctpoutlier 1
+test    usrsctp_issue788
+title   usrsctp stops sending although its peer acknowledges everything
+link    https://github.com/sctplab/usrsctp/issues/788
+testobj usrsctp
+
+# usrsctp counts how often its retransmission timer expires. After six times in a
+# row it considers the path to its peer inactive. An acknowledgement only resets
+# this counter if it is for a message that was not retransmitted.
+#
+# In this test, every message is acknowledged, but only after its first
+# retransmission. After six messages, usrsctp does not send anything new over the
+# path, although it is the only one, nothing is outstanding and the peer has just
+# answered. This lasts until usrsctp checks the path with a HEARTBEAT. With the
+# default settings, this took between 20 and 60 seconds in a few runs.
+#
+# This is an observation, not a confirmed bug. According to RFC 9260, section 8.2,
+# an acknowledgement should reset the counter. After a retransmission, the sender
+# may choose not to do so, but the reason given only applies to a peer with several
+# addresses: it can be unclear which path has worked. Here, there is only one. The
+# RFC leaves open what happens if all paths are inactive.
+
+setup   testobj   role=server
+
+# A short retransmission timeout (RTO) makes the test shorter.
+setup   testobj   sctp.rto=20ms
+
+# If usrsctp does not send anything for this long, it checks the path with a
+# HEARTBEAT. The test uses this to recognize that usrsctp has stopped sending.
+setup   testobj   sctp.heartbeat=5*sctp.rto
+
+setup   diagtool  sctp.init streams=1
+connect diagtool
+
+# The testobject sends six messages, each after the previous one has been
+# acknowledged. This is one more than usrsctp tolerates by default
+# (Path.Max.Retrans is 5). Then the application hands over one more message.
+delay   diagtool  sctp.sack until=rtx
+send    testobj   sctp.message sid=0 count=6 each=sctp.dry as delayed
+send    testobj   sctp.message sid=0 as stuck
+sync    stuck_handed_over
+
+# Everything before "stuck" has been acknowledged, so usrsctp has no reason to
+# wait. Usually, it sends a message immediately. A HEARTBEAT that comes first shows
+# that usrsctp was idle, although it had something to send.
+check   diagtool  no sctp.data of=stuck before sctp.heartbeat   # usrsctp did not send "stuck", although the application had handed it over and everything before was acknowledged
+
+# The diagtool answers the HEARTBEAT, and usrsctp considers the path active again.
+# Only now, it sends "stuck".
+wait    diagtool  sctp.data of=stuck

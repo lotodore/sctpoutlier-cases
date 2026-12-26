@@ -73,6 +73,7 @@ there is one, end the testobject with Ctrl+C.
 | `usrsctp_issue760` | [usrsctp issue #760](https://github.com/sctplab/usrsctp/issues/760): messages from before a stream reset are delivered after it |
 | `usrsctp_pr780` | [usrsctp pull request #780](https://github.com/sctplab/usrsctp/pull/780): the sender falls silent although data is unacknowledged |
 | `usrsctp_issue779` | [usrsctp issue #779](https://github.com/sctplab/usrsctp/issues/779): an unordered message that arrives during a stream reset is acknowledged, but lost |
+| `usrsctp_issue788` | [usrsctp issue #788](https://github.com/sctplab/usrsctp/issues/788): the sender pauses until the next HEARTBEAT although everything is acknowledged. An observation, not a confirmed bug |
 | `dcsctp_pr187` | [dcsctp pull request #187](https://github.com/webrtc/dcsctp/pull/187): dcsctp reports the wrong sequence number for an abandoned message |
 
 `usrsctp_pr780` is a race. It is not reproduced in every run, and the rate depends
