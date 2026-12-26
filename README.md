@@ -80,6 +80,7 @@ there is one, end the testobject with Ctrl+C.
 | `usrsctp_issue788` | [usrsctp issue #788](https://github.com/sctplab/usrsctp/issues/788): the sender pauses until the next HEARTBEAT although everything is acknowledged. An observation, not a confirmed bug |
 | `dcsctp_pr187` | [dcsctp pull request #187](https://github.com/webrtc/dcsctp/pull/187): dcsctp reports the wrong sequence number for an abandoned message |
 | `cppdcsctp_issue572113603` | [WebRTC issue 572113603](https://issues.webrtc.org/issues/572113603): cppdcsctp retransmits a message after its lifetime has expired. Fixed in WebRTC since 2026-10-12 |
+| `cppdcsctp_issue572252436` | [WebRTC issue 572252436](https://issues.webrtc.org/issues/572252436): cppdcsctp retransmits a lost message several times without a reason. Fixed in WebRTC since 2026-10-14 |
 
 `usrsctp_pr780` is a race. It is not reproduced in every run, and the rate depends
 on the computer.
