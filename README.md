@@ -79,6 +79,7 @@ there is one, end the testobject with Ctrl+C.
 | `usrsctp_issue779` | [usrsctp issue #779](https://github.com/sctplab/usrsctp/issues/779): an unordered message that arrives during a stream reset is acknowledged, but lost |
 | `usrsctp_issue788` | [usrsctp issue #788](https://github.com/sctplab/usrsctp/issues/788): the sender pauses until the next HEARTBEAT although everything is acknowledged. An observation, not a confirmed bug |
 | `dcsctp_pr187` | [dcsctp pull request #187](https://github.com/webrtc/dcsctp/pull/187): dcsctp reports the wrong sequence number for an abandoned message |
+| `cppdcsctp_issue572113603` | [WebRTC issue 572113603](https://issues.webrtc.org/issues/572113603): cppdcsctp retransmits a message after its lifetime has expired. Fixed in WebRTC since 2026-10-12 |
 
 `usrsctp_pr780` is a race. It is not reproduced in every run, and the rate depends
 on the computer.

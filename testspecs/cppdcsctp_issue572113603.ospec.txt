@@ -1,0 +1,53 @@
+sctpoutlier 1
+test     cppdcsctp_issue572113603
+title    cppdcsctp retransmits a message after its lifetime has expired
+link     https://issues.webrtc.org/issues/572113603
+affected c743fa65f59479815d5715564d9caf6fca660cde
+testobj  cppdcsctp
+
+# An application can limit the lifetime of a message (partial reliability). When
+# the lifetime has expired, the message is outdated, and SCTP must not transmit or
+# retransmit it any more (RFC 3758, section 4.1, rule TR4).
+#
+# cppdcsctp looks for expired messages from the oldest unacknowledged message on,
+# and stops at the first one that has not expired. If an older message without a
+# limit has been lost as well, the expired message behind it is not found.
+# cppdcsctp retransmits both, and the peer receives the outdated message.
+#
+# Fixed in WebRTC by commit 8bf6fb4d989e656e366613657b2a95b4b917bf15.
+
+setup   testobj   role=server
+
+# Lost messages are retransmitted when the retransmission timeout (RTO) expires.
+setup   testobj   sctp.rto=200ms
+
+# If cppdcsctp does not send anything for this long, it checks the path with a
+# HEARTBEAT. The test uses this to recognize that nothing else is going to be
+# retransmitted. It has to be longer than a correct retransmission takes.
+setup   testobj   sctp.heartbeat=5*sctp.rto
+
+# Send the second message immediately, although the first one is not acknowledged.
+# cppdcsctp always does this. Other implementations could wait until the second
+# message has expired, and never send it.
+setup   testobj   sctp.nodelay=on
+
+# Messages can only be abandoned if the peer supports FORWARD-TSN.
+setup   diagtool  sctp.init ext=forward_tsn streams=2
+connect diagtool
+
+# The diagtool is going to act as if both messages had been lost on their way.
+drop    diagtool  sctp.data of=reliable,limited
+
+# The first message has no limit, so it has to be retransmitted until it arrives.
+# The second one is only valid for a part of the retransmission timeout. It has
+# always expired when the timeout is over.
+send    testobj   sctp.message sid=0 as reliable
+send    testobj   sctp.message sid=1 max_lifetime=sctp.rto/4 as limited
+wait    diagtool  sctp.data of=limited
+
+# The timeout expires, and the first message is retransmitted. This is correct.
+wait    diagtool  sctp.data of=reliable rtx>=1
+
+# What comes first? A fixed cppdcsctp has abandoned the second message and sends a
+# HEARTBEAT when it is idle.
+check   diagtool  sctp.data rtx of=limited before sctp.heartbeat   # the message was retransmitted, although its lifetime had expired
