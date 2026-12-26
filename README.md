@@ -165,6 +165,22 @@ code in this repository is exactly what belongs to the specifications.
 [LANGUAGE.md](https://github.com/lotodore/sctpoutlier/blob/main/LANGUAGE.md) describes their
 language.
 
+## Contribute a test
+
+New tests are welcome as a pull request. It should contain the specification, the code
+generated from it and a line in the table above. `cargo outlier check --all` has to pass.
+Please describe which versions you have tested, how often, and with which result.
+
+[CLAUDE.md](CLAUDE.md) describes step by step how to write a test. It is made for
+[Claude Code](https://claude.com/claude-code), which reads it automatically when it is
+started in this directory, but it can also be read as a guide.
+
+If a test crashes the implementation or corrupts its memory, and the problem is not public
+or not fixed yet, please report it to the maintainers of the implementation privately first.
+
+If something is missing in the language, please open an
+[issue for sctpoutlier](https://github.com/lotodore/sctpoutlier/issues).
+
 ## Origin
 
 These programs were written by an AI, Claude by Anthropic,
