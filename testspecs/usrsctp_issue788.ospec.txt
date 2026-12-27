@@ -1,4 +1,4 @@
-sctpoutlier 1
+sctpoutlier 2
 test    usrsctp_issue788
 title   usrsctp stops sending although its peer acknowledges everything
 link    https://github.com/sctplab/usrsctp/issues/788
@@ -41,9 +41,10 @@ send    testobj   sctp.message sid=0 as stuck
 sync    stuck_handed_over
 
 # Everything before "stuck" has been acknowledged, so usrsctp has no reason to
-# wait. Usually, it sends a message immediately. A HEARTBEAT that comes first shows
-# that usrsctp was idle, although it had something to send.
-check   diagtool  no sctp.data of=stuck before sctp.heartbeat   # usrsctp did not send "stuck", although the application had handed it over and everything before was acknowledged
+# wait. Usually, it sends a message immediately. If the HEARTBEAT comes and "stuck"
+# has not arrived, usrsctp was idle, although it had something to send.
+observe diagtool  until=sctp.heartbeat
+check   diagtool  no sctp.data of=stuck   # usrsctp did not send "stuck", although the application had handed it over and everything before was acknowledged
 
 # The diagtool answers the HEARTBEAT, and usrsctp considers the path active again.
 # Only now, it sends "stuck".

@@ -30,7 +30,7 @@ use diagtool_base::{Diagtool, Outcome};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "cppdcsctp_issue572252436 6995fb4c";
+const TEST_ID: &str = "cppdcsctp_issue572252436 18cf1417";
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {
@@ -65,12 +65,13 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     // The message is retransmitted. This is correct, and this time it arrives.
     diagtool.wait_retransmissions(lost_tsn, 1)?;
 
-    // SPEC: check   diagtool  sctp.data rtx>=2 of=lost before sctp.heartbeat
+    // SPEC: observe diagtool  until=sctp.heartbeat
+    // SPEC: check   diagtool  sctp.data rtx>=2 of=lost
     //
-    // What comes first? A fixed cppdcsctp has nothing left to send and sends a
-    // HEARTBEAT when it is idle.
-    let lost_retransmitted_2_times =
-        diagtool.is_retransmitted_again_before_heartbeat(lost_tsn, 2)?;
+    // A fixed cppdcsctp has nothing left to send, and sends a HEARTBEAT when it
+    // is idle.
+    diagtool.observe_until_heartbeat(|d| d.was_retransmitted(lost_tsn, 2))?;
+    let lost_retransmitted_2_times = diagtool.was_retransmitted(lost_tsn, 2);
 
     // This decides whether the bug was reproduced. This must be true:
     // 1. The message was retransmitted again, although its retransmission was

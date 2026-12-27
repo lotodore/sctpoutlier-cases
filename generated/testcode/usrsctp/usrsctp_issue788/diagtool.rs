@@ -34,7 +34,7 @@ use diagtool_base::{Diagtool, Outcome, Sack};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "usrsctp_issue788 4e560f35";
+const TEST_ID: &str = "usrsctp_issue788 5aa236d8";
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {
@@ -59,12 +59,15 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     diagtool.set_sack(Sack::AfterRetransmission)?;
     diagtool.sync("stuck_handed_over")?;
 
-    // SPEC: check   diagtool  no sctp.data of=stuck before sctp.heartbeat
+    // SPEC: observe diagtool  until=sctp.heartbeat
+    // SPEC: check   diagtool  no sctp.data of=stuck
     //
     // Everything before "stuck" has been acknowledged, so usrsctp has no reason
-    // to wait. Usually, it sends a message immediately. A HEARTBEAT that comes
-    // first shows that usrsctp was idle, although it had something to send.
-    let stuck_not_sent = !diagtool.is_sent_before_heartbeat("stuck")?;
+    // to wait. Usually, it sends a message immediately. If the HEARTBEAT comes
+    // and "stuck" has not arrived, usrsctp was idle, although it had something
+    // to send.
+    diagtool.observe_until_heartbeat(|d| d.was_sent("stuck"))?;
+    let stuck_not_sent = !diagtool.was_sent("stuck");
 
     // SPEC: wait    diagtool  sctp.data of=stuck
     //

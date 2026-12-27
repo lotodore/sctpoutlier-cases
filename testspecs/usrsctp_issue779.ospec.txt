@@ -1,4 +1,4 @@
-sctpoutlier 1
+sctpoutlier 2
 test    usrsctp_issue779
 title   usrsctp loses an unordered message that arrives during a stream reset
 link    https://github.com/sctplab/usrsctp/issues/779
@@ -45,6 +45,5 @@ wait    diagtool  sctp.sack cum_tsn>=unordered.tsn
 # Another ordered message on stream 2. When the application has received it, the
 # unordered message should have been delivered long ago.
 send    diagtool  sctp.data sid=2 as next
-wait    testobj   sctp.message of=next
-
+observe testobj   until=sctp.message of=next
 check   testobj   no sctp.message of=unordered   # usrsctp has acknowledged the unordered message, but the application has only received the one that was sent after it

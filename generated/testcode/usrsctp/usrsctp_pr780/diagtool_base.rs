@@ -364,19 +364,11 @@ impl Diagtool {
         Ok(())
     }
 
-    /// Whether the DATA with this TSN is retransmitted before the testobject sends
-    /// a HEARTBEAT, which shows that it had nothing to send. Earlier HEARTBEATs do
-    /// not count, only those after the original DATA.
-    pub fn is_retransmitted_before_heartbeat(&mut self, tsn: u32) -> Result<bool, String> {
-        let mut copies = 0; // including the original
-        let next = self.find_chunk(0, TIMEOUT, |c| {
-            if c.kind == DATA && c.tsn() == tsn {
-                copies += 1;
-            }
-            copies > 1 || (copies == 1 && c.kind == HEARTBEAT)
-        })?;
-        let next = next.ok_or("timeout, neither a retransmission nor a HEARTBEAT")?;
-        Ok(next.kind == DATA)
+    /// Whether the DATA with this TSN has been retransmitted at least `times` times so far.
+    pub fn was_retransmitted(&self, tsn: u32, times: usize) -> bool {
+        let chunks = self.received.iter();
+        let copies = chunks.filter(|c| c.kind == DATA && c.tsn() == tsn).count();
+        copies > times // because the original counts as well
     }
 
     /// Waits for a report of the testobject that starts with one of the given
@@ -401,6 +393,49 @@ impl Diagtool {
         writeln!(self.control, "sync {name}").map_err(text)?;
         self.wait_report(&[&format!("sync {name}")])?;
         Ok(())
+    }
+
+    /// Observes the testobject until it sends a HEARTBEAT, or until `is_decided` returns
+    /// true.
+    ///
+    /// An SCTP implementation sends a HEARTBEAT when it has not sent anything else for
+    /// some time. This shows that it had nothing to send, without a fixed time to wait
+    /// for.
+    pub fn observe_until_heartbeat(
+        &mut self,
+        is_decided: impl Fn(&Diagtool) -> bool,
+    ) -> Result<(), String> {
+        let start = self.received.len();
+        let is_idle = |d: &Diagtool| d.received[start..].iter().any(|c| c.kind == HEARTBEAT);
+        self.observe_until("HEARTBEAT", |d| is_decided(d) || is_idle(d))
+    }
+
+    /// Handles everything that arrives until `is_over` returns true. It is an error if this
+    /// does not happen in time. `event` is for the error message.
+    fn observe_until(
+        &mut self,
+        event: &str,
+        is_over: impl Fn(&Diagtool) -> bool,
+    ) -> Result<(), String> {
+        match self.observe(TIMEOUT, is_over)? {
+            true => Ok(()),
+            false => Err(format!("timeout, no {event}")),
+        }
+    }
+
+    /// Handles everything that arrives until `is_over` returns true. Returns false if
+    /// this does not happen within the given time.
+    fn observe(
+        &mut self,
+        time: Duration,
+        is_over: impl Fn(&Diagtool) -> bool,
+    ) -> Result<bool, String> {
+        let deadline = Instant::now() + time;
+        let mut time_left = true;
+        while time_left && !is_over(self) {
+            time_left = self.process_event(deadline)?;
+        }
+        Ok(time_left)
     }
 
     /// Waits for the next packet or report and handles it. Returns false if there

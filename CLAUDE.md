@@ -38,7 +38,9 @@ them. **Only use the tool, do not read its source code.**
 4. **Run it:**
    `cargo outlier check testspecs/<test>.ospec.txt`,
    `cargo outlier generate <test> && cargo outlier build <test> | tail -3`,
-   `cargo outlier run <test> --repeat 100 | tail -3`.
+   `cargo outlier run <test> --repeat 20 | tail -3`.
+   20 runs per series are enough, also in step 5. A race needs 100, because it does not
+   occur in every run.
    After a change of the specification, run `generate` again.
 5. **Verify it:** with a fixed implementation (`build` with `--usrsctp <prefix>`,
    `--dcsctp <directory>` or `--cppdcsctp <directory>`, `run` with `--expect fixed`), and as

@@ -1,4 +1,4 @@
-sctpoutlier 1
+sctpoutlier 2
 test    usrsctp_pr780
 title   usrsctp stops retransmitting although data is unacknowledged
 link    https://github.com/sctplab/usrsctp/pull/780
@@ -61,10 +61,11 @@ sync    no_more_sacks
 send    testobj   sctp.message sid=0 as last
 wait    diagtool  sctp.data of=last
 
-# What comes first? A fixed usrsctp retransmits the message. If a HEARTBEAT comes
-# instead, usrsctp was idle and has forgotten about it.
-check   diagtool  no sctp.data rtx of=last before sctp.heartbeat   # the last message was not retransmitted, usrsctp was idle instead
+# A fixed usrsctp retransmits the message. If a HEARTBEAT comes instead, usrsctp was
+# idle and has forgotten about it.
+observe diagtool  until=sctp.heartbeat
+check   diagtool  no sctp.data rtx of=last   # the last message was not retransmitted, usrsctp was idle instead
 
 # Ask usrsctp itself whether the last message is still outstanding.
 sync    observed
-check   testobj   sctp.status unack>=1                             # usrsctp knows that it is unacknowledged, so it should have been retransmitted
+check   testobj   sctp.status unack>=1       # usrsctp knows that it is unacknowledged, so it should have been retransmitted

@@ -28,7 +28,7 @@ use diagtool_base::{Diagtool, Outcome, RE_CONFIG};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "usrsctp_issue779 eb6bb137";
+const TEST_ID: &str = "usrsctp_issue779 20408fcd";
 
 // Result codes in the answer to a stream reset, see RFC 6525.
 const IN_PROGRESS: u32 = 6;
@@ -83,15 +83,14 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     diagtool.wait_sack(unordered.tsn())?;
 
     // SPEC: send    diagtool  sctp.data sid=2 as next
-    // SPEC: wait    testobj   sctp.message of=next
+    // SPEC: observe testobj   until=sctp.message of=next
+    // SPEC: check   testobj   no sctp.message of=unordered
     //
     // Another ordered message on stream 2. When the application has received
     // it, the unordered message should have been delivered long ago.
     let next = diagtool.data(2, 1, "next");
     diagtool.send(&[&next])?;
-    diagtool.wait_delivery("next")?;
-
-    // SPEC: check   testobj   no sctp.message of=unordered
+    diagtool.observe_until_delivery("next", |d| d.was_delivered("unordered"))?;
     let unordered_not_delivered = !diagtool.was_delivered("unordered");
 
     // This decides whether the bug was reproduced. This must be true:

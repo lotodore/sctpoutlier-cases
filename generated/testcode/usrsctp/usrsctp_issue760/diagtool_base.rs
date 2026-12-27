@@ -374,13 +374,6 @@ impl Diagtool {
         Ok(())
     }
 
-    /// Waits until the application has received the message with this text, or until
-    /// the association has ended, so that it cannot be delivered any more.
-    pub fn wait_delivery_or_end(&mut self, text: &str) -> Result<(), String> {
-        self.wait_report(&[&delivery_report(text), "association ended"])?;
-        Ok(())
-    }
-
     /// Whether the application has received the message with this text so far.
     pub fn was_delivered(&self, text: &str) -> bool {
         let report = delivery_report(text);
@@ -401,6 +394,44 @@ impl Diagtool {
             }
         }
         found.ok_or(format!("timeout, no report {starts:?}"))
+    }
+
+    /// Observes the testobject until its association has ended, so that nothing can be
+    /// delivered any more, or until `is_decided` returns true.
+    pub fn observe_until_end(
+        &mut self,
+        is_decided: impl Fn(&Diagtool) -> bool,
+    ) -> Result<(), String> {
+        let has_ended = |d: &Diagtool| d.reports.iter().any(|r| r == "association ended");
+        self.observe_until("end of the association", |d| is_decided(d) || has_ended(d))
+    }
+
+    /// Handles everything that arrives until `is_over` returns true. It is an error if this
+    /// does not happen in time. `event` is for the error message.
+    fn observe_until(
+        &mut self,
+        event: &str,
+        is_over: impl Fn(&Diagtool) -> bool,
+    ) -> Result<(), String> {
+        match self.observe(TIMEOUT, is_over)? {
+            true => Ok(()),
+            false => Err(format!("timeout, no {event}")),
+        }
+    }
+
+    /// Handles everything that arrives until `is_over` returns true. Returns false if
+    /// this does not happen within the given time.
+    fn observe(
+        &mut self,
+        time: Duration,
+        is_over: impl Fn(&Diagtool) -> bool,
+    ) -> Result<bool, String> {
+        let deadline = Instant::now() + time;
+        let mut time_left = true;
+        while time_left && !is_over(self) {
+            time_left = self.process_event(deadline)?;
+        }
+        Ok(time_left)
     }
 
     /// Waits for the next packet or report and handles it. Returns false if there

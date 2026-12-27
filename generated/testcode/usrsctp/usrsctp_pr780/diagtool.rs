@@ -26,7 +26,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "usrsctp_pr780 d2578f00";
+const TEST_ID: &str = "usrsctp_pr780 5e6ea00f";
 
 /// Retransmission timeout (RTO) of the testobject.
 const RTO: Duration = Duration::from_millis(20);
@@ -88,11 +88,13 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     diagtool.sync("no_more_sacks")?;
     let last_tsn = diagtool.wait_message("last")?;
 
-    // SPEC: check   diagtool  no sctp.data rtx of=last before sctp.heartbeat
+    // SPEC: observe diagtool  until=sctp.heartbeat
+    // SPEC: check   diagtool  no sctp.data rtx of=last
     //
-    // What comes first? A fixed usrsctp retransmits the message. If a HEARTBEAT
-    // comes instead, usrsctp was idle and has forgotten about it.
-    let last_not_retransmitted = !diagtool.is_retransmitted_before_heartbeat(last_tsn)?;
+    // A fixed usrsctp retransmits the message. If a HEARTBEAT comes instead,
+    // usrsctp was idle and has forgotten about it.
+    diagtool.observe_until_heartbeat(|d| d.was_retransmitted(last_tsn, 1))?;
+    let last_not_retransmitted = !diagtool.was_retransmitted(last_tsn, 1);
 
     // SPEC: sync    observed
     // SPEC: check   testobj   sctp.status unack>=1

@@ -1,4 +1,4 @@
-sctpoutlier 1
+sctpoutlier 2
 test    usrsctp_issue760
 title   usrsctp delivers messages from before a stream reset after it
 link    https://github.com/sctplab/usrsctp/issues/760
@@ -53,7 +53,6 @@ wait    diagtool  sctp.reconfig_resp req=reset2.seq
 send    diagtool  sctp.data sid=2 ssn=0 as fresh
 
 # Either "fresh" is delivered to the application, or the association ends before.
-wait    testobj   sctp.message of=fresh or sctp.ended
-
+observe testobj   until=sctp.ended
 check   diagtool  sctp.reconfig_resp req=reset2.seq result=performed   # usrsctp has reported that the reset of stream 2 was performed
 check   testobj   no sctp.message of=fresh                             # the first message after this reset was not delivered, the association has ended instead

@@ -26,7 +26,7 @@ use diagtool_base::{Diagtool, Outcome, RE_CONFIG};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "usrsctp_issue760 e6e67907";
+const TEST_ID: &str = "usrsctp_issue760 e7008a60";
 
 // Result codes in the answer to a stream reset, see RFC 6525.
 const PERFORMED: u32 = 1;
@@ -101,14 +101,13 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     let fresh = diagtool.data(2, 0, "fresh");
     diagtool.send(&[&fresh])?;
 
-    // SPEC: wait    testobj   sctp.message of=fresh or sctp.ended
+    // SPEC: observe testobj   until=sctp.ended
+    // SPEC: check   diagtool  sctp.reconfig_resp req=reset2.seq result=performed
+    // SPEC: check   testobj   no sctp.message of=fresh
     //
     // Either "fresh" is delivered to the application, or the association ends
     // before.
-    diagtool.wait_delivery_or_end("fresh")?;
-
-    // SPEC: check   diagtool  sctp.reconfig_resp req=reset2.seq result=performed
-    // SPEC: check   testobj   no sctp.message of=fresh
+    diagtool.observe_until_end(|d| d.was_delivered("fresh"))?;
     let reset2_performed = reset2_result == PERFORMED;
     let fresh_not_delivered = !diagtool.was_delivered("fresh");
 

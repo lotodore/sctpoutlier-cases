@@ -28,7 +28,7 @@ use diagtool_base::{Diagtool, FORWARD_TSN, Outcome};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "cppdcsctp_issue572113603 074c0133";
+const TEST_ID: &str = "cppdcsctp_issue572113603 9ffcab85";
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {
@@ -65,11 +65,13 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     let reliable_tsn = diagtool.wait_message("reliable")?;
     diagtool.wait_retransmissions(reliable_tsn, 1)?;
 
-    // SPEC: check   diagtool  sctp.data rtx of=limited before sctp.heartbeat
+    // SPEC: observe diagtool  until=sctp.heartbeat
+    // SPEC: check   diagtool  sctp.data rtx of=limited
     //
-    // What comes first? A fixed cppdcsctp has abandoned the second message and
-    // sends a HEARTBEAT when it is idle.
-    let limited_retransmitted = diagtool.is_retransmitted_before_heartbeat(limited_tsn)?;
+    // A fixed cppdcsctp has abandoned the second message. It does not send it
+    // again, and sends a HEARTBEAT when it is idle.
+    diagtool.observe_until_heartbeat(|d| d.was_retransmitted(limited_tsn, 1))?;
+    let limited_retransmitted = diagtool.was_retransmitted(limited_tsn, 1);
 
     // This decides whether the bug was reproduced. This must be true:
     // 1. The message was retransmitted, although its lifetime had expired.

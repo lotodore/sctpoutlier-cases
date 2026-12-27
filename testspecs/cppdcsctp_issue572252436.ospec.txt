@@ -1,4 +1,4 @@
-sctpoutlier 1
+sctpoutlier 2
 test     cppdcsctp_issue572252436
 title    cppdcsctp retransmits a lost message several times without a reason
 link     https://issues.webrtc.org/issues/572252436
@@ -49,6 +49,6 @@ wait    diagtool  sctp.data of=lost
 # The message is retransmitted. This is correct, and this time it arrives.
 wait    diagtool  sctp.data of=lost rtx>=1
 
-# What comes first? A fixed cppdcsctp has nothing left to send and sends a HEARTBEAT
-# when it is idle.
-check   diagtool  sctp.data rtx>=2 of=lost before sctp.heartbeat   # the message was retransmitted again, although its retransmission was not lost
+# A fixed cppdcsctp has nothing left to send, and sends a HEARTBEAT when it is idle.
+observe diagtool  until=sctp.heartbeat
+check   diagtool  sctp.data rtx>=2 of=lost   # the message was retransmitted again, although its retransmission was not lost

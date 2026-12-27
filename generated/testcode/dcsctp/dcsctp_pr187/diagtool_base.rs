@@ -135,6 +135,12 @@ impl Chunk {
         }
     }
 
+    /// Whether this is a FORWARD-TSN that skips the DATA with this TSN.
+    fn skips(&self, tsn: u32) -> bool {
+        let is_included = self.tsn().wrapping_sub(tsn) < u32::MAX / 2;
+        self.kind == FORWARD_TSN && is_included
+    }
+
     /// Returns the entries of a FORWARD-TSN: every stream with abandoned messages and
     /// the last SSN to skip there.
     fn skipped_streams(&self) -> Vec<[u16; 2]> {
@@ -373,18 +379,32 @@ impl Diagtool {
         Ok(found)
     }
 
-    /// Waits until the testobject abandons the DATA with the given text. Returns
-    /// whether the FORWARD-TSN contains the stream and the SSN of this DATA, which
-    /// the receiver needs to go on with the next message.
-    pub fn is_skipped_with_its_ssn(&mut self, text: &str) -> Result<bool, String> {
+    /// Waits for DATA with the given text and returns its TSN. Considers everything
+    /// received since the program was started.
+    pub fn wait_message(&mut self, text: &str) -> Result<u32, String> {
         let message = self.find_chunk(0, TIMEOUT, |c| c.is_message(text))?;
         let message = message.ok_or(format!("timeout, no DATA \"{text}\""))?;
-        let skip = self.find_chunk(0, TIMEOUT, |c| {
-            let is_included = c.tsn().wrapping_sub(message.tsn()) < u32::MAX / 2;
-            c.kind == FORWARD_TSN && is_included
-        })?;
-        let skip = skip.ok_or(format!("timeout, no FORWARD-TSN for \"{text}\""))?;
-        Ok(skip.skipped_streams().contains(&message.sid_and_ssn()))
+        Ok(message.tsn())
+    }
+
+    /// Waits for a FORWARD-TSN for the DATA with this TSN. It tells the receiver not to
+    /// wait for this DATA any longer, because it has been abandoned.
+    pub fn wait_forward_tsn(&mut self, tsn: u32) -> Result<(), String> {
+        let skip = self.find_chunk(0, TIMEOUT, |c| c.skips(tsn))?;
+        skip.ok_or("timeout, no FORWARD-TSN")?;
+        Ok(())
+    }
+
+    /// Whether the FORWARD-TSN for the DATA with this TSN contains the stream and the SSN
+    /// of this DATA, which the receiver needs to go on with the next message.
+    pub fn was_skipped_with_its_ssn(&self, tsn: u32) -> bool {
+        let mut chunks = self.received.iter();
+        let message = chunks.find(|c| c.kind == DATA && c.tsn() == tsn);
+        let skip = self.received.iter().find(|c| c.skips(tsn));
+        match (message, skip) {
+            (Some(message), Some(skip)) => skip.skipped_streams().contains(&message.sid_and_ssn()),
+            _ => false,
+        }
     }
 
     /// Waits for a report of the testobject that starts with one of the given

@@ -13,7 +13,7 @@
 #include "testobject_base.h"
 
 /* Name of the test and start of the SHA-256 of its specification. */
-#define TEST_ID "usrsctp_issue779 eb6bb137"
+#define TEST_ID "usrsctp_issue779 20408fcd"
 
 /* The test from the point of view of the application. */
 int main(void)
@@ -36,7 +36,7 @@ int main(void)
 	assoc = accept_association(sock, TEST_ID);
 
 	/*
-	 * SPEC: wait    testobj   sctp.message of=next
+	 * SPEC: observe testobj   until=sctp.message of=next
 	 *
 	 * Another ordered message on stream 2. When the application has
 	 * received it, the unordered message should have been delivered long

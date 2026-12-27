@@ -31,7 +31,7 @@ use diagtool_base::{Diagtool, FORWARD_TSN, Outcome};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr187 dbde746b";
+const TEST_ID: &str = "dcsctp_pr187 723a39f0";
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {
@@ -70,6 +70,7 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
 
     // SPEC: send    testobj   sctp.message sid=0 max_rtx=0 as abandoned
     // SPEC: send    testobj   sctp.message sid=0 count=3 as later
+    // SPEC: wait    diagtool  sctp.forward_tsn of=abandoned
     // SPEC: check   diagtool  sctp.forward_tsn of=abandoned ssn!=abandoned.ssn
     //
     // The next message has the sequence number 32768. It must not be
@@ -79,8 +80,11 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     // the gap. After the third one, dcsctp considers the message before them as
     // lost, without waiting for a timeout.
     //
-    // A fixed dcsctp reports the sequence number of the abandoned message.
-    let abandoned_ssn_not_reported = !diagtool.is_skipped_with_its_ssn("abandoned")?;
+    // dcsctp skips the abandoned message with and without the bug. A fixed
+    // dcsctp also reports its sequence number.
+    let abandoned_tsn = diagtool.wait_message("abandoned")?;
+    diagtool.wait_forward_tsn(abandoned_tsn)?;
+    let abandoned_ssn_not_reported = !diagtool.was_skipped_with_its_ssn(abandoned_tsn);
 
     // This decides whether the bug was reproduced. This must be true:
     // 1. dcsctp has skipped the abandoned message, but has not reported its

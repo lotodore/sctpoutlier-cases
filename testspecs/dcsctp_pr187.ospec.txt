@@ -1,4 +1,4 @@
-sctpoutlier 1
+sctpoutlier 2
 test    dcsctp_pr187
 title   dcsctp reports the wrong sequence number for an abandoned message
 link    https://github.com/webrtc/dcsctp/pull/187
@@ -46,5 +46,7 @@ send    testobj   sctp.message sid=0 max_rtx=0 as abandoned
 # waiting for a timeout.
 send    testobj   sctp.message sid=0 count=3 as later
 
-# A fixed dcsctp reports the sequence number of the abandoned message.
+# dcsctp skips the abandoned message with and without the bug. A fixed dcsctp also
+# reports its sequence number.
+wait    diagtool  sctp.forward_tsn of=abandoned
 check   diagtool  sctp.forward_tsn of=abandoned ssn!=abandoned.ssn   # dcsctp has skipped the abandoned message, but has not reported its sequence number

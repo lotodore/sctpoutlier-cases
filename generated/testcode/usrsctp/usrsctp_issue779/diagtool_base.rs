@@ -389,12 +389,6 @@ impl Diagtool {
         Ok(())
     }
 
-    /// Waits until the application has received the message with this text.
-    pub fn wait_delivery(&mut self, text: &str) -> Result<(), String> {
-        self.wait_report(&[&delivery_report(text)])?;
-        Ok(())
-    }
-
     /// Whether the application has received the message with this text so far.
     pub fn was_delivered(&self, text: &str) -> bool {
         let report = delivery_report(text);
@@ -415,6 +409,46 @@ impl Diagtool {
             }
         }
         found.ok_or(format!("timeout, no report {starts:?}"))
+    }
+
+    /// Observes the testobject until its application has received the message with this
+    /// text, or until `is_decided` returns true.
+    pub fn observe_until_delivery(
+        &mut self,
+        text: &str,
+        is_decided: impl Fn(&Diagtool) -> bool,
+    ) -> Result<(), String> {
+        self.observe_until(&format!("delivery of \"{text}\""), |d| {
+            is_decided(d) || d.was_delivered(text)
+        })
+    }
+
+    /// Handles everything that arrives until `is_over` returns true. It is an error if this
+    /// does not happen in time. `event` is for the error message.
+    fn observe_until(
+        &mut self,
+        event: &str,
+        is_over: impl Fn(&Diagtool) -> bool,
+    ) -> Result<(), String> {
+        match self.observe(TIMEOUT, is_over)? {
+            true => Ok(()),
+            false => Err(format!("timeout, no {event}")),
+        }
+    }
+
+    /// Handles everything that arrives until `is_over` returns true. Returns false if
+    /// this does not happen within the given time.
+    fn observe(
+        &mut self,
+        time: Duration,
+        is_over: impl Fn(&Diagtool) -> bool,
+    ) -> Result<bool, String> {
+        let deadline = Instant::now() + time;
+        let mut time_left = true;
+        while time_left && !is_over(self) {
+            time_left = self.process_event(deadline)?;
+        }
+        Ok(time_left)
     }
 
     /// Waits for the next packet or report and handles it. Returns false if there

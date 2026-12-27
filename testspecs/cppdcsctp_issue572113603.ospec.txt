@@ -1,4 +1,4 @@
-sctpoutlier 1
+sctpoutlier 2
 test     cppdcsctp_issue572113603
 title    cppdcsctp retransmits a message after its lifetime has expired
 link     https://issues.webrtc.org/issues/572113603
@@ -48,6 +48,7 @@ wait    diagtool  sctp.data of=limited
 # The timeout expires, and the first message is retransmitted. This is correct.
 wait    diagtool  sctp.data of=reliable rtx>=1
 
-# What comes first? A fixed cppdcsctp has abandoned the second message and sends a
-# HEARTBEAT when it is idle.
-check   diagtool  sctp.data rtx of=limited before sctp.heartbeat   # the message was retransmitted, although its lifetime had expired
+# A fixed cppdcsctp has abandoned the second message. It does not send it again, and
+# sends a HEARTBEAT when it is idle.
+observe diagtool  until=sctp.heartbeat
+check   diagtool  sctp.data rtx of=limited   # the message was retransmitted, although its lifetime had expired

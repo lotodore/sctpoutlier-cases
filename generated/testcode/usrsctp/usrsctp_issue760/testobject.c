@@ -13,7 +13,7 @@
 #include "testobject_base.h"
 
 /* Name of the test and start of the SHA-256 of its specification. */
-#define TEST_ID "usrsctp_issue760 e6e67907"
+#define TEST_ID "usrsctp_issue760 e7008a60"
 
 /* The test from the point of view of the application. */
 int main(void)
@@ -36,7 +36,7 @@ int main(void)
 	assoc = accept_association(sock, TEST_ID);
 
 	/*
-	 * SPEC: wait    testobj   sctp.message of=fresh or sctp.ended
+	 * SPEC: observe testobj   until=sctp.ended
 	 *
 	 * Either "fresh" is delivered to the application, or the association
 	 * ends before.
