@@ -6,6 +6,10 @@ edition = "2024"
 publish = false
 
 [[bin]]
+name = "diagtool"
+path = "diagtool.rs"
+
+[[bin]]
 name = "testobject"
 path = "testobject.rs"
 
