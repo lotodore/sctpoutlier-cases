@@ -1,0 +1,73 @@
+sctpoutlier 2
+test     dcsctp_pr186
+title    dcsctp crashes after a message has expired during its retransmission
+authors  Lothar May and Claude Opus 5.6
+link     https://github.com/webrtc/dcsctp/pull/186
+affected 0.1.18
+testobj  dcsctp
+
+# A large message is sent in several fragments. With message interleaving (RFC 8260),
+# fragments of other messages can be sent between them. An application can also limit the
+# lifetime of a message. When it has expired, no fragment is retransmitted any more.
+#
+# If such a message expires while its fragments wait for their retransmission, dcsctp
+# removes them from its list. But it stops as soon as the packet it is creating is full. A
+# fragment behind this point stays in the list. When the peer then acknowledges everything,
+# dcsctp looks for data that it has already deleted, and crashes (a panic in Rust).
+#
+# The peer does nothing wrong, only its acknowledgements arrive late. Message interleaving
+# is switched off by default in dcsctp.
+#
+# The pull request with the fix was not merged yet when this test was written.
+
+# The code of this test is generated from this specification with sctpoutlier, which
+# needs Rust. Place the specification in a directory named "testspecs", then run:
+#
+#   cargo install --git https://github.com/lotodore/sctpoutlier sctpoutlier
+#   cargo outlier generate dcsctp_pr186
+
+setup   testobj   role=server
+
+# Without interleaving, all fragments of a message follow each other directly, and dcsctp
+# removes all of them.
+setup   testobj   sctp.interleaving=on
+
+# Unacknowledged data is retransmitted when the retransmission timeout (RTO) expires.
+setup   testobj   sctp.rto=200ms
+
+# If dcsctp does not send anything for this long, it checks the path with a HEARTBEAT.
+# This shows that it is still alive and has nothing else to do.
+setup   testobj   sctp.heartbeat=5*sctp.rto
+
+# Both sides have to support interleaving. Messages can only be abandoned if the peer
+# supports FORWARD-TSN.
+setup   diagtool  sctp.init ext=forward_tsn,idata streams=4
+connect diagtool
+
+# From now on, the acknowledgements of the diagtool do not arrive.
+stop    diagtool  sctp.sack
+sync    silent
+
+# 1156 bytes are the most that fits into one packet of dcsctp. The third message needs six
+# packets, but dcsctp sends at most four at once. Therefore, the last message gets between
+# its fragments.
+send    testobj   sctp.message sid=1 size=1156 as first
+send    testobj   sctp.message sid=1 size=1156 as second
+send    testobj   sctp.message sid=2 size=6000 max_lifetime=2*sctp.rto as expiring
+send    testobj   sctp.message sid=3 size=1156 as last
+
+# The first timeout happens before the third message expires, so dcsctp plans to retransmit
+# everything. After a timeout, it may only send one packet until it is acknowledged. This is
+# always the first message. At its third retransmission, the third message has expired.
+wait    diagtool  sctp.data of=first rtx>=3
+
+# An acknowledgement for the first message arrives. Now dcsctp may send two packets: the
+# second message and the last one. In between, it notices that the third message has expired.
+# The last message fills the packet, so the fragments behind it are forgotten.
+send    diagtool  sctp.sack cum_tsn=first.tsn
+wait    diagtool  sctp.data of=last rtx>=1
+
+# The diagtool has received every message long ago. It acknowledges all of them.
+resume  diagtool  sctp.sack
+observe diagtool  until=sctp.heartbeat
+check   testobj   crash   # dcsctp has crashed, although the acknowledgement was correct

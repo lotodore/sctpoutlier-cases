@@ -107,6 +107,7 @@ there is one, end the testobject with Ctrl+C.
 | `usrsctp_pr780` | [usrsctp pull request #780](https://github.com/sctplab/usrsctp/pull/780): the sender falls silent although data is unacknowledged |
 | `usrsctp_issue779` | [usrsctp issue #779](https://github.com/sctplab/usrsctp/issues/779): an unordered message that arrives during a stream reset is acknowledged, but lost |
 | `usrsctp_issue788` | [usrsctp issue #788](https://github.com/sctplab/usrsctp/issues/788): the sender pauses until the next HEARTBEAT although everything is acknowledged. An observation, not a confirmed bug |
+| `dcsctp_pr186` | [dcsctp pull request #186](https://github.com/webrtc/dcsctp/pull/186): dcsctp crashes after a message has expired during its retransmission. Only with message interleaving, which is off by default. Not fixed yet |
 | `dcsctp_pr187` | [dcsctp pull request #187](https://github.com/webrtc/dcsctp/pull/187): dcsctp reports the wrong sequence number for an abandoned message |
 | `dcsctp_pr188` | [dcsctp pull request #188](https://github.com/webrtc/dcsctp/pull/188): dcsctp discards the missing message when the receive buffer is almost full. Not fixed yet |
 | `dcsctp_pr188_sack` | [dcsctp pull request #188](https://github.com/webrtc/dcsctp/pull/188), the second part: dcsctp discards a message without an answer when the receive buffer is almost full. Not fixed yet |
@@ -189,8 +190,8 @@ The README of a test names a version with the bug if its specification contains 
 - `--usrsctp <prefix>`: where usrsctp is installed, the directory that contains
   `include/usrsctp.h`.
 - `--dcsctp <directory>`: a checkout of dcsctp. Without it, Cargo uses the version in
-  `Cargo.lock`. This version, 0.1.18, still contains the bugs of `dcsctp_pr187`,
-  `dcsctp_pr188` and `dcsctp_pr188_sack`.
+  `Cargo.lock`. This version, 0.1.18, still contains the bugs of `dcsctp_pr186`,
+  `dcsctp_pr187`, `dcsctp_pr188` and `dcsctp_pr188_sack`.
 
 ```
 git clone https://github.com/webrtc/dcsctp ../dcsctp
