@@ -26,7 +26,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "usrsctp_pr780 5e6ea00f";
+const TEST_ID: &str = "usrsctp_pr780 751d5a89";
 
 /// Retransmission timeout (RTO) of the testobject.
 const RTO: Duration = Duration::from_millis(20);

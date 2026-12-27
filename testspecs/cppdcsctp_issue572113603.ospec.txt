@@ -16,6 +16,14 @@ testobj  cppdcsctp
 #
 # Fixed in WebRTC by commit 8bf6fb4d989e656e366613657b2a95b4b917bf15.
 
+# Authors: Lothar May and Claude Opus 5.6
+#
+# The code of this test is generated from this specification with sctpoutlier, which
+# needs Rust. Place the specification in a directory named "testspecs", then run:
+#
+#   cargo install --git https://github.com/lotodore/sctpoutlier sctpoutlier
+#   cargo outlier generate cppdcsctp_issue572113603
+
 setup   testobj   role=server
 
 # Lost messages are retransmitted when the retransmission timeout (RTO) expires.

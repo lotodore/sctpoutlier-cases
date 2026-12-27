@@ -13,7 +13,7 @@
 #include "testobject_base.h"
 
 /* Name of the test and start of the SHA-256 of its specification. */
-#define TEST_ID "usrsctp_issue760 e7008a60"
+#define TEST_ID "usrsctp_issue760 ab4b1506"
 
 /* The test from the point of view of the application. */
 int main(void)

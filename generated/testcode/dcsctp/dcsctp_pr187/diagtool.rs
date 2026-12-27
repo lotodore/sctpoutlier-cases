@@ -31,7 +31,7 @@ use diagtool_base::{Diagtool, FORWARD_TSN, Outcome};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr187 723a39f0";
+const TEST_ID: &str = "dcsctp_pr187 0422c69e";
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {

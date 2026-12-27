@@ -35,6 +35,10 @@ them. **Only use the tool, do not read its source code.**
    The comments are for people who do not know SCTP well. Be honest if something is an
    observation and not a confirmed bug. No fixed delays, wait for an event. Check that a
    correct implementation does not fulfill the conditions, no matter how it was fixed.
+   Below the description, add the block with the authors and the commands that generate
+   the code, as in the existing specifications. It is a comment block of its own, because
+   the description is copied into the generated files. The authors are the user and the
+   model that writes the specification. Ask the user which name to use.
 4. **Run it:**
    `cargo outlier check testspecs/<test>.ospec.txt`,
    `cargo outlier generate <test> && cargo outlier build <test> | tail -3`,
@@ -96,7 +100,7 @@ is finished.
 - Everything in this repository is in English and plain ASCII. Refer to people as "they" if
   their pronouns are not known.
 - No personal data in specifications, comments and commit messages, such as local paths,
-  host names or accounts.
+  host names or accounts. The names of the authors are the exception.
 - Publishing is up to the user: no push, no uploads, no comments, no pull requests. Commit
   when asked.
 - One case per session, it keeps the context small.
