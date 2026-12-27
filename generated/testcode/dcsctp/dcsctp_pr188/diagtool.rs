@@ -27,7 +27,10 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr188 74eb1ed4";
+const TEST_ID: &str = "dcsctp_pr188 249ae14f";
+
+/// Retransmission timeout (RTO) of the testobject.
+const RTO: Duration = Duration::from_millis(500);
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {
@@ -62,15 +65,15 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     diagtool.send(&[&later4])?;
 
     // SPEC: release diagtool  lost
-    // SPEC: observe diagtool  for=1s
+    // SPEC: observe diagtool  for=2*sctp.rto
     // SPEC: check   testobj   no sctp.message of=lost
     //
     // The missing message arrives. The application should receive it
-    // immediately.
+    // immediately, so twice the RTO is much more than enough. A real sender
+    // would retransmit the message in this time, but dcsctp would discard it
+    // again.
     diagtool.send(&[&lost])?;
-    diagtool.observe_for(Duration::from_secs(1), |d| {
-        d.was_delivered(&lost.message_text())
-    })?;
+    diagtool.observe_for(2 * RTO, |d| d.was_delivered(&lost.message_text()))?;
     let lost_not_delivered = !diagtool.was_delivered(&lost.message_text());
 
     // This decides whether the bug was reproduced. This must be true:

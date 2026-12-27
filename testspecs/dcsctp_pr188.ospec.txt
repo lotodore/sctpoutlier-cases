@@ -27,6 +27,10 @@ setup   testobj   role=server
 # 5120 bytes instead of 5 MiB, so that a few messages are enough.
 setup   testobj   sctp.rcvbuf=5K
 
+# The retransmission timeout (RTO), with the initial value that dcsctp has by default.
+# Here, it only defines how long the test waits at the end.
+setup   testobj   sctp.rto=500ms
+
 setup   diagtool  sctp.init streams=1
 connect diagtool
 
@@ -40,7 +44,9 @@ send    diagtool  sctp.data sid=0 size=1152 as later2
 send    diagtool  sctp.data sid=0 size=1152 as later3
 send    diagtool  sctp.data sid=0 size=1152 as later4
 
-# The missing message arrives. The application should receive it immediately.
+# The missing message arrives. The application should receive it immediately, so twice the
+# RTO is much more than enough. A real sender would retransmit the message in this time,
+# but dcsctp would discard it again.
 release diagtool  lost
-observe diagtool  for=1s
+observe diagtool  for=2*sctp.rto
 check   testobj   no sctp.message of=lost   # dcsctp has discarded the missing message, although there was space for it

@@ -14,10 +14,14 @@
 
 mod testobject_base;
 use dcsctp::api::Options;
+use std::time::Duration;
 use testobject_base::Testobject;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr188 74eb1ed4";
+const TEST_ID: &str = "dcsctp_pr188 249ae14f";
+
+/// Retransmission timeout (RTO).
+const RTO: Duration = Duration::from_millis(500);
 
 /// Size of the receive buffer in bytes.
 const RECEIVE_BUFFER_SIZE: usize = 5 * 1024;
@@ -31,6 +35,14 @@ fn main() -> Result<(), String> {
     //
     // 5120 bytes instead of 5 MiB, so that a few messages are enough.
     options.max_receiver_window_buffer_size = RECEIVE_BUFFER_SIZE;
+
+    // SPEC: setup   testobj   sctp.rto=500ms
+    //
+    // The retransmission timeout (RTO), with the initial value that dcsctp has
+    // by default. Here, it only defines how long the test waits at the end.
+    options.rto_initial = RTO;
+    options.rto_min = RTO;
+    options.rto_max = RTO;
 
     // Wait until the diagtool has established the association.
     let mut testobject = Testobject::start(TEST_ID, &options)?;
