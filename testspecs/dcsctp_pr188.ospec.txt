@@ -1,0 +1,46 @@
+sctpoutlier 2
+test     dcsctp_pr188
+title    dcsctp discards the missing message when the receive buffer is almost full
+link     https://github.com/webrtc/dcsctp/pull/188
+affected 0.1.18
+testobj  dcsctp
+
+# If a message is lost, the receiver keeps the later ones of the stream in its receive
+# buffer until the missing one has been retransmitted.
+#
+# When 90 % of the buffer are occupied, dcsctp discards everything that arrives, even
+# the missing message. But only this one could empty the buffer, so the stream is stuck
+# forever. This happens although the peer never sends more than dcsctp has allowed.
+#
+# The pull request with the fix was not merged yet when this test was written.
+
+# Authors: Lothar May and Claude Opus 5.6
+#
+# The code of this test is generated from this specification with sctpoutlier, which
+# needs Rust. Place the specification in a directory named "testspecs", then run:
+#
+#   cargo install --git https://github.com/lotodore/sctpoutlier sctpoutlier
+#   cargo outlier generate dcsctp_pr188
+
+setup   testobj   role=server
+
+# 5120 bytes instead of 5 MiB, so that a few messages are enough.
+setup   testobj   sctp.rcvbuf=5K
+
+setup   diagtool  sctp.init streams=1
+connect diagtool
+
+# The first message is lost.
+hold    diagtool  sctp.data sid=0 size=512 as lost
+
+# The later ones wait for it in the buffer. They have 4608 bytes, exactly 90 %. The
+# missing 512 bytes still fit.
+send    diagtool  sctp.data sid=0 size=1152 as later1
+send    diagtool  sctp.data sid=0 size=1152 as later2
+send    diagtool  sctp.data sid=0 size=1152 as later3
+send    diagtool  sctp.data sid=0 size=1152 as later4
+
+# The missing message arrives. The application should receive it immediately.
+release diagtool  lost
+observe diagtool  for=1s
+check   testobj   no sctp.message of=lost   # dcsctp has discarded the missing message, although there was space for it
