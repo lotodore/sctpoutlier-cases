@@ -43,11 +43,22 @@ dcsctp 0.1.18.
 
 Requires Rust. Cargo downloads dcsctp and the crates it needs from crates.io.
 
+Build both programs:
+
 ```
 cargo build --release --locked
+```
 
-./target/release/diagtool      # in the first terminal
-./target/release/testobject    # in the second terminal
+Run the diagtool:
+
+```
+./target/release/diagtool
+```
+
+Then run the testobject in the same directory in a second terminal:
+
+```
+./target/release/testobject
 ```
 
 ## Result

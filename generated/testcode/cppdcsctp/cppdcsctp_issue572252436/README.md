@@ -53,18 +53,38 @@ curl -fO https://raw.githubusercontent.com/lotodore/sctpoutlier/main/tools/build
 sh build-cppdcsctp.sh ~/cppdcsctp 1670ec1deb4bc18c0b21c6c458a0436eca6fdbb1
 ```
 
-Then build and run the test:
+Build the diagtool:
 
 ```
 rustc --edition 2024 -O -o diagtool diagtool.rs
-c++ -std=c++20 -O2 -o testobject testobject.cc testobject_base.cc \
-    -isystem ~/cppdcsctp/include -L ~/cppdcsctp/lib -lcppdcsctp -lpthread
-
-./diagtool      # in the first terminal
-./testobject    # in the second terminal
 ```
 
-On macOS, add `-framework CoreFoundation` to the `c++` command.
+Build the testobject on Linux:
+
+```
+c++ -std=c++20 -O2 -o testobject testobject.cc testobject_base.cc \
+    -isystem ~/cppdcsctp/include -L ~/cppdcsctp/lib -lcppdcsctp -lpthread
+```
+
+Or on macOS:
+
+```
+c++ -std=c++20 -O2 -o testobject testobject.cc testobject_base.cc \
+    -isystem ~/cppdcsctp/include -L ~/cppdcsctp/lib -lcppdcsctp -lpthread \
+    -framework CoreFoundation
+```
+
+Run the diagtool:
+
+```
+./diagtool
+```
+
+Then run the testobject in the same directory in a second terminal:
+
+```
+./testobject
+```
 
 ## Result
 

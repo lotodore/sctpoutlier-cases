@@ -33,16 +33,35 @@ reading with `diagtool.rs`.
 
 Requires Rust, a C compiler and an installed usrsctp.
 
+Build the diagtool:
+
 ```
 rustc --edition 2024 -O -o diagtool diagtool.rs
-cc -O2 -o testobject testobject.c testobject_base.c -lusrsctp -lpthread
-
-./diagtool      # in the first terminal
-./testobject    # in the second terminal
 ```
 
-With Homebrew on Apple silicon, add `-I/opt/homebrew/include
--L/opt/homebrew/lib` to the `cc` command.
+Build the testobject on Linux:
+
+```
+cc -O2 -o testobject testobject.c testobject_base.c -lusrsctp -lpthread
+```
+
+Or on macOS (Apple silicon), with usrsctp from Homebrew (`brew install libusrsctp`):
+
+```
+cc -O2 -o testobject testobject.c testobject_base.c -I/opt/homebrew/include -L/opt/homebrew/lib -lusrsctp -lpthread
+```
+
+Run the diagtool:
+
+```
+./diagtool
+```
+
+Then run the testobject in the same directory in a second terminal:
+
+```
+./testobject
+```
 
 ## Result
 

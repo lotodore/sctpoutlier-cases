@@ -51,20 +51,41 @@ cppdcsctp, the files are the same as for usrsctp, but in C++ (`.cc`).
 
 ## Run a test
 
-Requires Rust, a C compiler and an installed usrsctp.
+Requires Rust, a C compiler and an installed usrsctp. The README of every test contains
+its commands, also for dcsctp and cppdcsctp. This is an example for usrsctp.
+
+Build the diagtool:
 
 ```
 cd generated/testcode/usrsctp/usrsctp_issue760
 rustc --edition 2024 -O -o diagtool diagtool.rs
-cc -O2 -o testobject testobject.c testobject_base.c -lusrsctp -lpthread
-
-./diagtool      # in the first terminal
-./testobject    # in the second terminal
 ```
 
-With Homebrew on Apple silicon, add `-I/opt/homebrew/include
--L/opt/homebrew/lib` to the `cc` command. The README of every test for dcsctp
-contains the commands for dcsctp.
+Build the testobject on Linux:
+
+```
+cc -O2 -o testobject testobject.c testobject_base.c -lusrsctp -lpthread
+```
+
+Or on macOS (Apple silicon), with usrsctp from Homebrew (`brew install libusrsctp`):
+
+```
+cc -O2 -o testobject testobject.c testobject_base.c -I/opt/homebrew/include -L/opt/homebrew/lib -lusrsctp -lpthread
+```
+
+Run the diagtool:
+
+```
+./diagtool
+```
+
+Then run the testobject in a second terminal, which also starts in the directory of this
+README:
+
+```
+cd generated/testcode/usrsctp/usrsctp_issue760
+./testobject
+```
 
 The diagtool prints all packets and all reports of the testobject. The last line
 is the result:
