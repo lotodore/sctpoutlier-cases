@@ -1,4 +1,4 @@
-# sctpoutlier-cases
+# sctpoutlier-specs
 
 Reproduces SCTP bugs in usrsctp, dcsctp and WebRTC, packet by packet. Start here to
 
@@ -110,8 +110,8 @@ send    diagtool  sctp.data sid=1 as last
 
 ```
 cargo install --git https://github.com/lotodore/sctpoutlier sctpoutlier
-git clone https://github.com/lotodore/sctpoutlier-cases
-cd sctpoutlier-cases
+git clone https://github.com/lotodore/sctpoutlier-specs
+cd sctpoutlier-specs
 claude "Write a test for https://github.com/sctplab/usrsctp/issues/<number>"
 ```
 

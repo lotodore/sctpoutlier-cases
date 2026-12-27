@@ -1,4 +1,4 @@
-# sctpoutlier-cases
+# sctpoutlier-specs
 
 Test specifications (`testspecs/`) that reproduce problems of SCTP implementations, and the
 code generated from them (`generated/testcode/`). `README.md` explains the tests and how to
