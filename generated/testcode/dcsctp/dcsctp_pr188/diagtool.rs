@@ -27,13 +27,14 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr188 249ae14f";
+const TEST_ID: &str = "dcsctp_pr188 f00b4fe8";
 
 /// Retransmission timeout (RTO) of the testobject.
 const RTO: Duration = Duration::from_millis(500);
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {
+    println!("sctpoutlier, Copyright (c) 2026 Lothar May, written with Claude Opus 5.6");
     diagtool_base::run(TEST_ID, test)
 }
 

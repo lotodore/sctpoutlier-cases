@@ -1,6 +1,7 @@
 sctpoutlier 2
 test     cppdcsctp_issue572113603
 title    cppdcsctp retransmits a message after its lifetime has expired
+authors  Lothar May and Claude Opus 5.6
 link     https://issues.webrtc.org/issues/572113603
 affected c743fa65f59479815d5715564d9caf6fca660cde
 testobj  cppdcsctp
@@ -16,8 +17,6 @@ testobj  cppdcsctp
 #
 # Fixed in WebRTC by commit 8bf6fb4d989e656e366613657b2a95b4b917bf15.
 
-# Authors: Lothar May and Claude Opus 5.6
-#
 # The code of this test is generated from this specification with sctpoutlier, which
 # needs Rust. Place the specification in a directory named "testspecs", then run:
 #

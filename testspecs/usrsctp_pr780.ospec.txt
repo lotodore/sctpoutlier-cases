@@ -1,6 +1,7 @@
 sctpoutlier 2
 test    usrsctp_pr780
 title   usrsctp stops retransmitting although data is unacknowledged
+authors Lothar May and Claude Opus 5.6
 link    https://github.com/sctplab/usrsctp/pull/780
 testobj usrsctp
 
@@ -12,8 +13,6 @@ testobj usrsctp
 # run, and how often it occurs depends on the computer. Repeat the test if
 # necessary.
 
-# Authors: Lothar May and Claude Opus 5.6
-#
 # The code of this test is generated from this specification with sctpoutlier, which
 # needs Rust. Place the specification in a directory named "testspecs", then run:
 #

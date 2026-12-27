@@ -28,10 +28,11 @@ use diagtool_base::{Diagtool, FORWARD_TSN, Outcome};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "cppdcsctp_issue572113603 84be9478";
+const TEST_ID: &str = "cppdcsctp_issue572113603 08271638";
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {
+    println!("sctpoutlier, Copyright (c) 2026 Lothar May, written with Claude Opus 5.6");
     diagtool_base::run(TEST_ID, test)
 }
 

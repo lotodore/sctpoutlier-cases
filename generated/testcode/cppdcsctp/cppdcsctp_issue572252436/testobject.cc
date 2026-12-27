@@ -16,7 +16,7 @@
 #include "testobject_base.h"
 
 // Name of the test and start of the SHA-256 of its specification.
-constexpr char TEST_ID[] = "cppdcsctp_issue572252436 9abdf71b";
+constexpr char TEST_ID[] = "cppdcsctp_issue572252436 18b044c2";
 
 // Retransmission timeout (RTO) in milliseconds.
 constexpr int RTO = 500;

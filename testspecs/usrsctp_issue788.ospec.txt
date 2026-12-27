@@ -1,6 +1,7 @@
 sctpoutlier 2
 test    usrsctp_issue788
 title   usrsctp stops sending although its peer acknowledges everything
+authors Lothar May and Claude Opus 5.6
 link    https://github.com/sctplab/usrsctp/issues/788
 testobj usrsctp
 
@@ -20,8 +21,6 @@ testobj usrsctp
 # addresses: it can be unclear which path has worked. Here, there is only one. The
 # RFC leaves open what happens if all paths are inactive.
 
-# Authors: Lothar May and Claude Opus 5.6
-#
 # The code of this test is generated from this specification with sctpoutlier, which
 # needs Rust. Place the specification in a directory named "testspecs", then run:
 #

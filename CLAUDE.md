@@ -38,10 +38,12 @@ them. **Only use the tool, do not read its source code.**
    a time that has a meaning for the test and is set above, such as `for=sctp.rto/2`, and
    explain in the comment why it is long enough. Check that a correct implementation does not
    fulfill the conditions, no matter how it was fixed.
-   Below the description, add the block with the authors and the commands that generate
-   the code, as in the existing specifications. It is a comment block of its own, because
-   the description is copied into the generated files. The authors are the user and the
-   model that writes the specification. Ask the user which name to use.
+   Name the authors in the header, directly below `title`: `authors <name> and <model>`.
+   These are the user and the model that writes the specification. Ask the user which name
+   to use.
+   Below the description, add the block with the commands that generate the code, as in the
+   existing specifications. It is a comment block of its own, because the description is
+   copied into the generated files.
 4. **Run it:**
    `cargo outlier check testspecs/<test>.ospec.txt`,
    `cargo outlier generate <test> && cargo outlier build <test> | tail -3`,

@@ -1,6 +1,7 @@
 sctpoutlier 2
 test     cppdcsctp_issue572239331
 title    cppdcsctp holds back the FORWARD-TSN for an abandoned message
+authors  Lothar May and Claude Opus 5.6
 link     https://issues.webrtc.org/issues/572239331
 affected 04db1a152381fe4694a2d532d3d1c6c481c09221
 testobj  cppdcsctp
@@ -18,8 +19,6 @@ testobj  cppdcsctp
 #
 # Fixed in WebRTC by commit e741d2dda61ececf040503855fc7d3b7cd86d15a.
 
-# Authors: Lothar May and Claude Opus 5.6
-#
 # The code of this test is generated from this specification with sctpoutlier, which
 # needs Rust. Place the specification in a directory named "testspecs", then run:
 #

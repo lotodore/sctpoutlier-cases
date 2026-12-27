@@ -58,9 +58,8 @@ is the result:
 | `RESULT: NOT REPRODUCED` | 1 | the test is complete, the problem has not occurred |
 | `RESULT: ERROR, <reason>` | 2 | the run says nothing about the problem |
 
-## Origin
+## Authors
 
-These programs were written by an AI, Claude by Anthropic,
-following a concept that Lothar May worked out together with Claude.
+Lothar May and Claude Opus 5.6
 
 License: MIT OR Apache-2.0

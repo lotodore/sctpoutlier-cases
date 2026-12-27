@@ -184,10 +184,9 @@ or not fixed yet, please report it to the maintainers of the implementation priv
 If something is missing in the language, please open an
 [issue for sctpoutlier](https://github.com/lotodore/sctpoutlier/issues).
 
-## Origin
+## Authors
 
-These programs were written by an AI, Claude by Anthropic,
-following a concept that Lothar May worked out together with Claude.
+Lothar May and Claude Opus 5.6
 
 ## License
 
