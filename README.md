@@ -81,6 +81,7 @@ there is one, end the testobject with Ctrl+C.
 | `dcsctp_pr187` | [dcsctp pull request #187](https://github.com/webrtc/dcsctp/pull/187): dcsctp reports the wrong sequence number for an abandoned message |
 | `cppdcsctp_issue572113603` | [WebRTC issue 572113603](https://issues.webrtc.org/issues/572113603): cppdcsctp retransmits a message after its lifetime has expired. Fixed in WebRTC since 2026-10-12 |
 | `cppdcsctp_issue572252436` | [WebRTC issue 572252436](https://issues.webrtc.org/issues/572252436): cppdcsctp retransmits a lost message several times without a reason. Fixed in WebRTC since 2026-10-14 |
+| `cppdcsctp_issue572239331` | [WebRTC issue 572239331](https://issues.webrtc.org/issues/572239331): cppdcsctp tells the peer too late to skip an abandoned message. Fixed in WebRTC since 2026-10-16 |
 
 `usrsctp_pr780` is a race. It is not reproduced in every run, and the rate depends
 on the computer.

@@ -1,0 +1,50 @@
+sctpoutlier 2
+test     cppdcsctp_issue572239331
+title    cppdcsctp holds back the FORWARD-TSN for an abandoned message
+link     https://issues.webrtc.org/issues/572239331
+affected 04db1a152381fe4694a2d532d3d1c6c481c09221
+testobj  cppdcsctp
+
+# If a message with a limited number of retransmissions is lost, the sender abandons
+# it. It then has to send a FORWARD-TSN, which tells the peer not to wait for this
+# message any longer. Until then, the peer cannot deliver later messages of the same
+# stream. SCTP allows a short delay, but never more than 500 ms (RFC 3758, section
+# 3.5, rules C3 and F3).
+#
+# cppdcsctp did not send another FORWARD-TSN for up to 200 ms after the last one. This
+# is meant for duplicates, but it also affected a FORWARD-TSN for another message. No
+# timer sends it when this time is over. If the application is silent, it is held back
+# until the retransmission timeout (RTO) expires.
+#
+# Fixed in WebRTC by commit e741d2dda61ececf040503855fc7d3b7cd86d15a.
+
+setup   testobj   role=server
+
+# With the bug, the FORWARD-TSN is held back until the RTO expires. The test only
+# waits for half of this time. This is still much longer than the 500 ms that are
+# allowed.
+setup   testobj   sctp.rto=2s
+
+# Send every message immediately in a packet of its own. cppdcsctp always does this.
+setup   testobj   sctp.nodelay=on
+
+# Messages can only be abandoned if the peer supports FORWARD-TSN.
+setup   diagtool  sctp.init ext=forward_tsn streams=1
+connect diagtool
+
+# The diagtool is going to act as if these two messages had been lost on their way.
+drop    diagtool  sctp.data of=lost1,lost2
+
+# Neither of them may be retransmitted. Three messages arrive after each one, and
+# their acknowledgements report the gap. After the third report, cppdcsctp abandons the
+# lost message. The FORWARD-TSN for the second one is due shortly after the first.
+send    testobj   sctp.message sid=0 max_rtx=0 as lost1
+send    testobj   sctp.message sid=0 count=3 as later1
+send    testobj   sctp.message sid=0 max_rtx=0 as lost2
+send    testobj   sctp.message sid=0 count=3 as later2
+
+# A fixed cppdcsctp sends the FORWARD-TSN for the second message immediately. Any
+# other correct implementation has to send it within 500 ms.
+wait    diagtool  sctp.data of=lost2
+observe diagtool  for=sctp.rto/2
+check   diagtool  no sctp.forward_tsn of=lost2   # the message was abandoned, but the peer was not told in time to skip it
