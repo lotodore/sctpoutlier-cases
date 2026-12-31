@@ -17,7 +17,7 @@ use dcsctp::api::Options;
 use testobject_base::Testobject;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr187 162110fd";
+const TEST_ID: &str = "dcsctp_pr187 1a4a792e";
 
 /// How many messages to send.
 const EARLIER_MESSAGES: u32 = 32768;
@@ -33,7 +33,7 @@ fn main() -> Result<(), String> {
     // Wait until the diagtool has established the association.
     let mut testobject = Testobject::start(TEST_ID, &options)?;
 
-    // SPEC: send    testobj   sctp.message sid=0 count=32768 as earlier
+    // SPEC: send    testobj   sctp.message count=32768 as earlier
     // SPEC: wait    testobj   sctp.dry
     // SPEC: sync    half_of_all_numbers log=off
     //
@@ -51,13 +51,13 @@ fn main() -> Result<(), String> {
     // From now on, every packet is logged.
     testobject.sync_with_diagtool("ready")?;
 
-    // SPEC: send    testobj   sctp.message sid=0 max_rtx=0 as abandoned
+    // SPEC: send    testobj   sctp.message max_rtx=0 as abandoned
     //
     // The next message has the sequence number 32768. It must not be
     // retransmitted, so it is abandoned.
     testobject.send_unreliable_message(0, "abandoned", 0)?;
 
-    // SPEC: send    testobj   sctp.message sid=0 count=3 as later
+    // SPEC: send    testobj   sctp.message count=3 as later
     //
     // Each of these messages leads to an acknowledgement (SACK) that reports
     // the gap. After the third one, dcsctp considers the message before them as

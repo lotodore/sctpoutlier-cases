@@ -16,7 +16,7 @@
 #include "testobject_base.h"
 
 // Name of the test and start of the SHA-256 of its specification.
-constexpr char TEST_ID[] = "cppdcsctp_issue572239331 cd87c794";
+constexpr char TEST_ID[] = "cppdcsctp_issue572239331 1962ef97";
 
 // Retransmission timeout (RTO) in milliseconds.
 constexpr int RTO = 2000;
@@ -50,10 +50,10 @@ static void test() {
   // Wait until the diagtool has established the association.
   Testobject testobject(TEST_ID, options);
 
-  // SPEC: send    testobj   sctp.message sid=0 max_rtx=0 as lost1
-  // SPEC: send    testobj   sctp.message sid=0 count=3 as later1
-  // SPEC: send    testobj   sctp.message sid=0 max_rtx=0 as lost2
-  // SPEC: send    testobj   sctp.message sid=0 count=3 as later2
+  // SPEC: send    testobj   sctp.message max_rtx=0 as lost1
+  // SPEC: send    testobj   sctp.message count=3 as later1
+  // SPEC: send    testobj   sctp.message max_rtx=0 as lost2
+  // SPEC: send    testobj   sctp.message count=3 as later2
   //
   // Neither of them may be retransmitted. Three messages arrive after each one,
   // and their acknowledgements report the gap. After the third report,

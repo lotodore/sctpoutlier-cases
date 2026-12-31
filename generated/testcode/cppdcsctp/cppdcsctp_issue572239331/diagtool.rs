@@ -31,7 +31,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "cppdcsctp_issue572239331 cd87c794";
+const TEST_ID: &str = "cppdcsctp_issue572239331 1962ef97";
 
 /// Retransmission timeout (RTO) of the testobject.
 const RTO: Duration = Duration::from_secs(2);
@@ -44,7 +44,7 @@ fn main() -> ExitCode {
 
 /// The test, step by step.
 fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
-    // SPEC: setup   diagtool  sctp.init ext=forward_tsn streams=1
+    // SPEC: setup   diagtool  sctp.init ext=forward_tsn
     // SPEC: connect diagtool
     //
     // Messages can only be abandoned if the peer supports FORWARD-TSN.
@@ -56,10 +56,10 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     // their way.
     diagtool.drop_first_transmission(&["lost1", "lost2"]);
 
-    // SPEC: send    testobj   sctp.message sid=0 max_rtx=0 as lost1
-    // SPEC: send    testobj   sctp.message sid=0 count=3 as later1
-    // SPEC: send    testobj   sctp.message sid=0 max_rtx=0 as lost2
-    // SPEC: send    testobj   sctp.message sid=0 count=3 as later2
+    // SPEC: send    testobj   sctp.message max_rtx=0 as lost1
+    // SPEC: send    testobj   sctp.message count=3 as later1
+    // SPEC: send    testobj   sctp.message max_rtx=0 as lost2
+    // SPEC: send    testobj   sctp.message count=3 as later2
     // SPEC: wait    diagtool  sctp.data of=lost2
     // SPEC: observe diagtool  for=sctp.rto/2
     // SPEC: check   diagtool  no sctp.forward_tsn of=lost2

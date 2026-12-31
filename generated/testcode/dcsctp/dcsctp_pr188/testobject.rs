@@ -18,7 +18,7 @@ use std::time::Duration;
 use testobject_base::Testobject;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr188 f00b4fe8";
+const TEST_ID: &str = "dcsctp_pr188 04db5079";
 
 /// Retransmission timeout (RTO).
 const RTO: Duration = Duration::from_millis(500);

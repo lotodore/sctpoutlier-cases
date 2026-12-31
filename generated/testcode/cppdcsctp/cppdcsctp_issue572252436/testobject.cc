@@ -16,7 +16,7 @@
 #include "testobject_base.h"
 
 // Name of the test and start of the SHA-256 of its specification.
-constexpr char TEST_ID[] = "cppdcsctp_issue572252436 18b044c2";
+constexpr char TEST_ID[] = "cppdcsctp_issue572252436 f2f75089";
 
 // Retransmission timeout (RTO) in milliseconds.
 constexpr int RTO = 500;
@@ -56,8 +56,8 @@ static void test() {
   // Wait until the diagtool has established the association.
   Testobject testobject(TEST_ID, options);
 
-  // SPEC: send    testobj   sctp.message sid=0 as lost
-  // SPEC: send    testobj   sctp.message sid=0 count=6 as later
+  // SPEC: send    testobj   sctp.message as lost
+  // SPEC: send    testobj   sctp.message count=6 as later
   //
   // The testobject sends all messages before it looks at the first
   // acknowledgement. The diagtool acknowledges each of the last six messages

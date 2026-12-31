@@ -30,7 +30,7 @@ use diagtool_base::{Diagtool, Outcome};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "cppdcsctp_issue572252436 18b044c2";
+const TEST_ID: &str = "cppdcsctp_issue572252436 f2f75089";
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {
@@ -40,7 +40,7 @@ fn main() -> ExitCode {
 
 /// The test, step by step.
 fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
-    // SPEC: setup   diagtool  sctp.init streams=1
+    // SPEC: setup   diagtool  sctp.init
     // SPEC: connect diagtool
     diagtool.connect(1)?;
 
@@ -50,8 +50,8 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     // way.
     diagtool.drop_first_transmission(&["lost"]);
 
-    // SPEC: send    testobj   sctp.message sid=0 as lost
-    // SPEC: send    testobj   sctp.message sid=0 count=6 as later
+    // SPEC: send    testobj   sctp.message as lost
+    // SPEC: send    testobj   sctp.message count=6 as later
     // SPEC: wait    diagtool  sctp.data of=lost
     //
     // The testobject sends all messages before it looks at the first

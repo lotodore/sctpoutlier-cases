@@ -34,7 +34,7 @@ use diagtool_base::{Diagtool, Outcome, Sack};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "usrsctp_issue788 e223cfa6";
+const TEST_ID: &str = "usrsctp_issue788 59b26a73";
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {
@@ -44,13 +44,13 @@ fn main() -> ExitCode {
 
 /// The test, step by step.
 fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
-    // SPEC: setup   diagtool  sctp.init streams=1
+    // SPEC: setup   diagtool  sctp.init
     // SPEC: connect diagtool
     diagtool.connect(1)?;
 
     // SPEC: delay   diagtool  sctp.sack until=rtx
-    // SPEC: send    testobj   sctp.message sid=0 count=6 each=sctp.dry as delayed
-    // SPEC: send    testobj   sctp.message sid=0 as stuck
+    // SPEC: send    testobj   sctp.message count=6 each=sctp.dry as delayed
+    // SPEC: send    testobj   sctp.message as stuck
     // SPEC: sync    stuck_handed_over
     //
     // The testobject sends six messages, each after the previous one has been

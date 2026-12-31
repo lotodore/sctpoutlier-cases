@@ -13,7 +13,7 @@
 #include "testobject_base.h"
 
 /* Name of the test and start of the SHA-256 of its specification. */
-#define TEST_ID "usrsctp_pr780 ae507f8d"
+#define TEST_ID "usrsctp_pr780 3a00cbe4"
 
 #define RTO 20                             /* retransmission timeout in milliseconds */
 #define HEARTBEAT_INTERVAL (5 * RTO)       /* in milliseconds, without sending anything else */
@@ -83,7 +83,7 @@ int main(void)
 	assoc = accept_association(sock, TEST_ID);
 
 	/*
-	 * SPEC: flood   testobj   sctp.message sid=0 as load until=load_ends
+	 * SPEC: flood   testobj   sctp.message as load until=load_ends
 	 * SPEC: sync    load_ends log=off
 	 *
 	 * The testobject sends without a break and the diagtool acknowledges
@@ -105,7 +105,7 @@ int main(void)
 	sync_with_diagtool("all_acknowledged");
 
 	/*
-	 * SPEC: send    testobj   sctp.message sid=0 count=10 each=sctp.dry as measure
+	 * SPEC: send    testobj   sctp.message count=10 each=sctp.dry as measure
 	 * SPEC: sync    rtt_measured
 	 *
 	 * The testobject sends ten messages, each after the previous one has
@@ -120,7 +120,7 @@ int main(void)
 
 	/*
 	 * SPEC: sync    no_more_sacks
-	 * SPEC: send    testobj   sctp.message sid=0 as last
+	 * SPEC: send    testobj   sctp.message as last
 	 *
 	 * The testobject sends one last message, which is not acknowledged.
 	 * usrsctp has to retransmit it.

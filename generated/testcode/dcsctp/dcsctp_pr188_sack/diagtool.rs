@@ -31,7 +31,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr188_sack 6d56cd71";
+const TEST_ID: &str = "dcsctp_pr188_sack b7c450f9";
 
 /// Retransmission timeout (RTO) of the testobject.
 const RTO: Duration = Duration::from_millis(500);
@@ -44,7 +44,7 @@ fn main() -> ExitCode {
 
 /// The test, step by step.
 fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
-    // SPEC: setup   diagtool  sctp.init streams=1
+    // SPEC: setup   diagtool  sctp.init
     // SPEC: connect diagtool
     diagtool.connect(1)?;
 
@@ -53,10 +53,10 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     // The first message is lost.
     let lost = diagtool.data(0, 0, &filled_up("lost", 100));
 
-    // SPEC: send    diagtool  sctp.data sid=0 size=1152 as later1
-    // SPEC: send    diagtool  sctp.data sid=0 size=1152 as later2
-    // SPEC: send    diagtool  sctp.data sid=0 size=1152 as later3
-    // SPEC: send    diagtool  sctp.data sid=0 size=1152 as later4
+    // SPEC: send    diagtool  sctp.data size=1152 as later1
+    // SPEC: send    diagtool  sctp.data size=1152 as later2
+    // SPEC: send    diagtool  sctp.data size=1152 as later3
+    // SPEC: send    diagtool  sctp.data size=1152 as later4
     //
     // The later ones wait for it in the buffer. They have 4608 bytes, exactly
     // 90 %.
@@ -75,7 +75,7 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     // them would look like the answer to the next message.
     diagtool.wait_sack_of(later4.tsn())?;
 
-    // SPEC: send    diagtool  sctp.data sid=0 size=400 as later5
+    // SPEC: send    diagtool  sctp.data size=400 as later5
     //
     // One more message. A real sender would have sent it before the SACK for
     // the previous one arrived, which says that there is no space left. Until

@@ -26,7 +26,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "usrsctp_pr780 ae507f8d";
+const TEST_ID: &str = "usrsctp_pr780 3a00cbe4";
 
 /// Retransmission timeout (RTO) of the testobject.
 const RTO: Duration = Duration::from_millis(20);
@@ -39,12 +39,12 @@ fn main() -> ExitCode {
 
 /// The test, step by step.
 fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
-    // SPEC: setup   diagtool  sctp.init streams=1
+    // SPEC: setup   diagtool  sctp.init
     // SPEC: connect diagtool
     diagtool.connect(1)?;
 
     // SPEC: stop    diagtool  sctp.sack log=off
-    // SPEC: flood   testobj   sctp.message sid=0 as load until=load_ends
+    // SPEC: flood   testobj   sctp.message as load until=load_ends
     // SPEC: wait    diagtool  sctp.data of=load rtx>=3 log=off
     // SPEC: sync    load_ends log=off
     //
@@ -68,7 +68,7 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     diagtool.sync("all_acknowledged")?;
 
     // SPEC: delay   diagtool  sctp.sack by=sctp.rto/2
-    // SPEC: send    testobj   sctp.message sid=0 count=10 each=sctp.dry as measure
+    // SPEC: send    testobj   sctp.message count=10 each=sctp.dry as measure
     // SPEC: sync    rtt_measured
     //
     // The testobject sends ten messages, each after the previous one has been
@@ -80,7 +80,7 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
 
     // SPEC: stop    diagtool  sctp.sack
     // SPEC: sync    no_more_sacks
-    // SPEC: send    testobj   sctp.message sid=0 as last
+    // SPEC: send    testobj   sctp.message as last
     // SPEC: wait    diagtool  sctp.data of=last
     //
     // The testobject sends one last message, which is not acknowledged. usrsctp

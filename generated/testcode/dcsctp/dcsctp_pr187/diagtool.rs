@@ -31,7 +31,7 @@ use diagtool_base::{Diagtool, FORWARD_TSN, Outcome};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr187 162110fd";
+const TEST_ID: &str = "dcsctp_pr187 1a4a792e";
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {
@@ -41,7 +41,7 @@ fn main() -> ExitCode {
 
 /// The test, step by step.
 fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
-    // SPEC: setup   diagtool  sctp.init ext=forward_tsn streams=1
+    // SPEC: setup   diagtool  sctp.init ext=forward_tsn
     // SPEC: connect diagtool
     //
     // Messages can only be abandoned if the peer supports FORWARD-TSN.
@@ -53,7 +53,7 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     // been lost on its way. It acknowledges everything else.
     diagtool.drop_first_transmission(&["abandoned"]);
 
-    // SPEC: send    testobj   sctp.message sid=0 count=32768 as earlier
+    // SPEC: send    testobj   sctp.message count=32768 as earlier
     // SPEC: wait    testobj   sctp.dry
     // SPEC: sync    half_of_all_numbers log=off
     //
@@ -69,8 +69,8 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     diagtool.verbose = true;
     diagtool.sync("ready")?;
 
-    // SPEC: send    testobj   sctp.message sid=0 max_rtx=0 as abandoned
-    // SPEC: send    testobj   sctp.message sid=0 count=3 as later
+    // SPEC: send    testobj   sctp.message max_rtx=0 as abandoned
+    // SPEC: send    testobj   sctp.message count=3 as later
     // SPEC: wait    diagtool  sctp.forward_tsn of=abandoned
     // SPEC: check   diagtool  sctp.forward_tsn of=abandoned ssn!=abandoned.ssn
     //

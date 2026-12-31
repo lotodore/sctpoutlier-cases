@@ -27,7 +27,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr188 f00b4fe8";
+const TEST_ID: &str = "dcsctp_pr188 04db5079";
 
 /// Retransmission timeout (RTO) of the testobject.
 const RTO: Duration = Duration::from_millis(500);
@@ -40,19 +40,19 @@ fn main() -> ExitCode {
 
 /// The test, step by step.
 fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
-    // SPEC: setup   diagtool  sctp.init streams=1
+    // SPEC: setup   diagtool  sctp.init
     // SPEC: connect diagtool
     diagtool.connect(1)?;
 
-    // SPEC: hold    diagtool  sctp.data sid=0 size=512 as lost
+    // SPEC: hold    diagtool  sctp.data size=512 as lost
     //
     // The first message is lost.
     let lost = diagtool.data(0, 0, &filled_up("lost", 512));
 
-    // SPEC: send    diagtool  sctp.data sid=0 size=1152 as later1
-    // SPEC: send    diagtool  sctp.data sid=0 size=1152 as later2
-    // SPEC: send    diagtool  sctp.data sid=0 size=1152 as later3
-    // SPEC: send    diagtool  sctp.data sid=0 size=1152 as later4
+    // SPEC: send    diagtool  sctp.data size=1152 as later1
+    // SPEC: send    diagtool  sctp.data size=1152 as later2
+    // SPEC: send    diagtool  sctp.data size=1152 as later3
+    // SPEC: send    diagtool  sctp.data size=1152 as later4
     //
     // The later ones wait for it in the buffer. They have 4608 bytes, exactly
     // 90 %. The missing 512 bytes still fit.

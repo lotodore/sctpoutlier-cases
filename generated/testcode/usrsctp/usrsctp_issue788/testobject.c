@@ -13,7 +13,7 @@
 #include "testobject_base.h"
 
 /* Name of the test and start of the SHA-256 of its specification. */
-#define TEST_ID "usrsctp_issue788 e223cfa6"
+#define TEST_ID "usrsctp_issue788 59b26a73"
 
 #define RTO 20                       /* retransmission timeout in milliseconds */
 #define HEARTBEAT_INTERVAL (5 * RTO) /* in milliseconds, without sending anything else */
@@ -49,8 +49,8 @@ int main(void)
 	assoc = accept_association(sock, TEST_ID);
 
 	/*
-	 * SPEC: send    testobj   sctp.message sid=0 count=6 each=sctp.dry as delayed
-	 * SPEC: send    testobj   sctp.message sid=0 as stuck
+	 * SPEC: send    testobj   sctp.message count=6 each=sctp.dry as delayed
+	 * SPEC: send    testobj   sctp.message as stuck
 	 * SPEC: sync    stuck_handed_over
 	 *
 	 * The testobject sends six messages, each after the previous one has
