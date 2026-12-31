@@ -36,7 +36,7 @@ setup   diagtool  sctp.init
 connect diagtool
 
 # The first message is lost.
-hold    diagtool  sctp.data sid=0 size=100 as lost
+hold    diagtool  sctp.data size=100 as lost
 
 # The later ones wait for it in the buffer. They have 4608 bytes, exactly 90 %.
 send    diagtool  sctp.data size=1152 as later1

@@ -31,7 +31,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr188_sack b7c450f9";
+const TEST_ID: &str = "dcsctp_pr188_sack 8c9e78ba";
 
 /// Retransmission timeout (RTO) of the testobject.
 const RTO: Duration = Duration::from_millis(500);
@@ -48,7 +48,7 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     // SPEC: connect diagtool
     diagtool.connect(1)?;
 
-    // SPEC: hold    diagtool  sctp.data sid=0 size=100 as lost
+    // SPEC: hold    diagtool  sctp.data size=100 as lost
     //
     // The first message is lost.
     let lost = diagtool.data(0, 0, &filled_up("lost", 100));
