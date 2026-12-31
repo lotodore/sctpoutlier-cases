@@ -28,7 +28,7 @@ testobj dcsctp
 setup   testobj   role=server
 
 # Messages can only be abandoned if the peer supports FORWARD-TSN.
-setup   diagtool  sctp.init ext=forward_tsn streams=1
+setup   diagtool  sctp.init ext=forward_tsn
 connect diagtool
 
 # Later, the diagtool is going to act as if the message "abandoned" had been lost on
@@ -37,7 +37,7 @@ drop    diagtool  sctp.data of=abandoned
 
 # The first 32768 messages use the sequence numbers from 0 to 32767. All of them
 # arrive. The packets are not logged, because there are so many of them.
-send    testobj   sctp.message sid=0 count=32768 as earlier
+send    testobj   sctp.message count=32768 as earlier
 wait    testobj   sctp.dry
 sync    half_of_all_numbers log=off
 
@@ -46,12 +46,12 @@ sync    ready
 
 # The next message has the sequence number 32768. It must not be retransmitted, so
 # it is abandoned.
-send    testobj   sctp.message sid=0 max_rtx=0 as abandoned
+send    testobj   sctp.message max_rtx=0 as abandoned
 
 # Each of these messages leads to an acknowledgement (SACK) that reports the gap.
 # After the third one, dcsctp considers the message before them as lost, without
 # waiting for a timeout.
-send    testobj   sctp.message sid=0 count=3 as later
+send    testobj   sctp.message count=3 as later
 
 # dcsctp skips the abandoned message with and without the bug. A fixed dcsctp also
 # reports its sequence number.

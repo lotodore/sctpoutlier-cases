@@ -36,15 +36,15 @@ setup   testobj   sctp.rto=20ms
 # HEARTBEAT. The test uses this to recognize that usrsctp has stopped sending.
 setup   testobj   sctp.heartbeat=5*sctp.rto
 
-setup   diagtool  sctp.init streams=1
+setup   diagtool  sctp.init
 connect diagtool
 
 # The testobject sends six messages, each after the previous one has been
 # acknowledged. This is one more than usrsctp tolerates by default
 # (Path.Max.Retrans is 5). Then the application hands over one more message.
 delay   diagtool  sctp.sack until=rtx
-send    testobj   sctp.message sid=0 count=6 each=sctp.dry as delayed
-send    testobj   sctp.message sid=0 as stuck
+send    testobj   sctp.message count=6 each=sctp.dry as delayed
+send    testobj   sctp.message as stuck
 sync    stuck_handed_over
 
 # Everything before "stuck" has been acknowledged, so usrsctp has no reason to

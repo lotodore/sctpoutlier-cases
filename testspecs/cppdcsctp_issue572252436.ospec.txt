@@ -39,7 +39,7 @@ setup   testobj   sctp.heartbeat=2*sctp.rto
 # Send every message immediately in a packet of its own. cppdcsctp always does this.
 setup   testobj   sctp.nodelay=on
 
-setup   diagtool  sctp.init streams=1
+setup   diagtool  sctp.init
 connect diagtool
 
 # The diagtool is going to act as if the first message had been lost on its way.
@@ -49,8 +49,8 @@ drop    diagtool  sctp.data of=lost
 # diagtool acknowledges each of the last six messages and reports the gap every time.
 # The first three reports lead to the retransmission. The other three belong to
 # messages that were sent before it.
-send    testobj   sctp.message sid=0 as lost
-send    testobj   sctp.message sid=0 count=6 as later
+send    testobj   sctp.message as lost
+send    testobj   sctp.message count=6 as later
 wait    diagtool  sctp.data of=lost
 
 # The message is retransmitted. This is correct, and this time it arrives.

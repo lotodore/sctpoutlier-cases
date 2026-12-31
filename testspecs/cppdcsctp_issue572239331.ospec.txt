@@ -36,7 +36,7 @@ setup   testobj   sctp.rto=2s
 setup   testobj   sctp.nodelay=on
 
 # Messages can only be abandoned if the peer supports FORWARD-TSN.
-setup   diagtool  sctp.init ext=forward_tsn streams=1
+setup   diagtool  sctp.init ext=forward_tsn
 connect diagtool
 
 # The diagtool is going to act as if these two messages had been lost on their way.
@@ -45,10 +45,10 @@ drop    diagtool  sctp.data of=lost1,lost2
 # Neither of them may be retransmitted. Three messages arrive after each one, and
 # their acknowledgements report the gap. After the third report, cppdcsctp abandons the
 # lost message. The FORWARD-TSN for the second one is due shortly after the first.
-send    testobj   sctp.message sid=0 max_rtx=0 as lost1
-send    testobj   sctp.message sid=0 count=3 as later1
-send    testobj   sctp.message sid=0 max_rtx=0 as lost2
-send    testobj   sctp.message sid=0 count=3 as later2
+send    testobj   sctp.message max_rtx=0 as lost1
+send    testobj   sctp.message count=3 as later1
+send    testobj   sctp.message max_rtx=0 as lost2
+send    testobj   sctp.message count=3 as later2
 
 # A fixed cppdcsctp sends the FORWARD-TSN for the second message immediately. Any
 # other correct implementation has to send it within 500 ms.

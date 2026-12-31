@@ -71,8 +71,8 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     //
     // A fixed cppdcsctp has abandoned the second message. It does not send it
     // again, and sends a HEARTBEAT when it is idle.
-    diagtool.observe_until_heartbeat(|d| d.was_retransmitted(limited_tsn, 1))?;
-    let limited_retransmitted = diagtool.was_retransmitted(limited_tsn, 1);
+    diagtool.observe_until_heartbeat(|d| d.retransmissions(limited_tsn) >= 1)?;
+    let limited_retransmitted = diagtool.retransmissions(limited_tsn) >= 1;
 
     // This decides whether the bug was reproduced. This must be true:
     // 1. The message was retransmitted, although its lifetime had expired.

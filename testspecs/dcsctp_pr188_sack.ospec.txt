@@ -32,17 +32,17 @@ setup   testobj   sctp.rcvbuf=5K
 # Here, it only defines how long the test waits at the end.
 setup   testobj   sctp.rto=500ms
 
-setup   diagtool  sctp.init streams=1
+setup   diagtool  sctp.init
 connect diagtool
 
 # The first message is lost.
 hold    diagtool  sctp.data sid=0 size=100 as lost
 
 # The later ones wait for it in the buffer. They have 4608 bytes, exactly 90 %.
-send    diagtool  sctp.data sid=0 size=1152 as later1
-send    diagtool  sctp.data sid=0 size=1152 as later2
-send    diagtool  sctp.data sid=0 size=1152 as later3
-send    diagtool  sctp.data sid=0 size=1152 as later4
+send    diagtool  sctp.data size=1152 as later1
+send    diagtool  sctp.data size=1152 as later2
+send    diagtool  sctp.data size=1152 as later3
+send    diagtool  sctp.data size=1152 as later4
 
 # All of them have been acknowledged. Otherwise, a late SACK for one of them would look like
 # the answer to the next message.
@@ -51,7 +51,7 @@ wait    diagtool  sctp.sack of=later4
 # One more message. A real sender would have sent it before the SACK for the previous one
 # arrived, which says that there is no space left. Until then, it only knows the 5120 bytes
 # from the beginning, and all messages together have 5108.
-send    diagtool  sctp.data sid=0 size=400 as later5
+send    diagtool  sctp.data size=400 as later5
 
 # The SACK should come immediately, no matter whether the message is accepted or discarded.
 # So twice the RTO is much more than enough, and also longer than the 500 ms by which a SACK

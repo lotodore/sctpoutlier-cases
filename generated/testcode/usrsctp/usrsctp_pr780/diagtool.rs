@@ -26,7 +26,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "usrsctp_pr780 011d9d4f";
+const TEST_ID: &str = "usrsctp_pr780 ae507f8d";
 
 /// Retransmission timeout (RTO) of the testobject.
 const RTO: Duration = Duration::from_millis(20);
@@ -94,22 +94,21 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     //
     // A fixed usrsctp retransmits the message. If a HEARTBEAT comes instead,
     // usrsctp was idle and has forgotten about it.
-    diagtool.observe_until_heartbeat(|d| d.was_retransmitted(last_tsn, 1))?;
-    let last_not_retransmitted = !diagtool.was_retransmitted(last_tsn, 1);
+    diagtool.observe_until_heartbeat(|d| d.retransmissions(last_tsn) > 0)?;
+    let last_not_retransmitted = diagtool.retransmissions(last_tsn) == 0;
 
     // SPEC: sync    observed
     // SPEC: check   testobj   sctp.status unack>=1
     //
     // Ask usrsctp itself whether the last message is still outstanding.
     diagtool.sync("observed")?;
-    let status = diagtool.wait_report(&["status"])?;
-    let data_unacknowledged = !status.contains("unacknowledged=0");
+    let unack_matches = diagtool.unacknowledged()? >= 1;
 
     // This decides whether the bug was reproduced. Both must be true:
     // 1. The last message was not retransmitted, usrsctp was idle instead.
     // 2. usrsctp knows that it is unacknowledged, so it should have been
     //    retransmitted.
-    if last_not_retransmitted && data_unacknowledged {
+    if last_not_retransmitted && unack_matches {
         Ok(Outcome::Reproduced)
     } else {
         Ok(Outcome::NotReproduced)

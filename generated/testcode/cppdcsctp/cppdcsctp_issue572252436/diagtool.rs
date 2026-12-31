@@ -71,13 +71,13 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     //
     // A fixed cppdcsctp has nothing left to send, and sends a HEARTBEAT when it
     // is idle.
-    diagtool.observe_until_heartbeat(|d| d.was_retransmitted(lost_tsn, 2))?;
-    let lost_retransmitted_2_times = diagtool.was_retransmitted(lost_tsn, 2);
+    diagtool.observe_until_heartbeat(|d| d.retransmissions(lost_tsn) >= 2)?;
+    let lost_rtx_ge_2 = diagtool.retransmissions(lost_tsn) >= 2;
 
     // This decides whether the bug was reproduced. This must be true:
     // 1. The message was retransmitted again, although its retransmission was
     //    not lost.
-    if lost_retransmitted_2_times {
+    if lost_rtx_ge_2 {
         Ok(Outcome::Reproduced)
     } else {
         Ok(Outcome::NotReproduced)

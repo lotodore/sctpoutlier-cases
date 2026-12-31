@@ -364,11 +364,11 @@ impl Diagtool {
         Ok(())
     }
 
-    /// Whether the DATA with this TSN has been retransmitted at least `times` times so far.
-    pub fn was_retransmitted(&self, tsn: u32, times: usize) -> bool {
+    /// Counts repeats of the DATA with this TSN.
+    pub fn retransmissions(&self, tsn: u32) -> u64 {
         let chunks = self.received.iter();
         let copies = chunks.filter(|c| c.kind == DATA && c.tsn() == tsn).count();
-        copies > times // because the original counts as well
+        copies.saturating_sub(1) as u64 // exclude the original
     }
 
     /// Waits for a report of the testobject that starts with one of the given
@@ -385,6 +385,23 @@ impl Diagtool {
             }
         }
         found.ok_or(format!("timeout, no report {starts:?}"))
+    }
+
+    /// Reads the number of unacknowledged DATA chunks after the last sync point.
+    pub fn unacknowledged(&mut self) -> Result<u64, String> {
+        let report = self.wait_report(&["status"])?;
+        let mut fields = report.split_ascii_whitespace();
+        let kind = fields.next();
+        let mut counts = fields.filter_map(|field| field.strip_prefix("unacknowledged="));
+        if kind == Some("status")
+            && let Some(value) = counts.next()
+            && counts.next().is_none()
+            && value.bytes().all(|b| b.is_ascii_digit())
+            && let Ok(count) = value.parse()
+        {
+            return Ok(count);
+        }
+        Err(format!("invalid status report: {report}"))
     }
 
     /// Continues when the testobject has arrived at the same point. This way

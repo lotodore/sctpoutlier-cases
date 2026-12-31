@@ -30,18 +30,18 @@ setup   testobj   sctp.rcvbuf=5K
 # Here, it only defines how long the test waits at the end.
 setup   testobj   sctp.rto=500ms
 
-setup   diagtool  sctp.init streams=1
+setup   diagtool  sctp.init
 connect diagtool
 
 # The first message is lost.
-hold    diagtool  sctp.data sid=0 size=512 as lost
+hold    diagtool  sctp.data size=512 as lost
 
 # The later ones wait for it in the buffer. They have 4608 bytes, exactly 90 %. The
 # missing 512 bytes still fit.
-send    diagtool  sctp.data sid=0 size=1152 as later1
-send    diagtool  sctp.data sid=0 size=1152 as later2
-send    diagtool  sctp.data sid=0 size=1152 as later3
-send    diagtool  sctp.data sid=0 size=1152 as later4
+send    diagtool  sctp.data size=1152 as later1
+send    diagtool  sctp.data size=1152 as later2
+send    diagtool  sctp.data size=1152 as later3
+send    diagtool  sctp.data size=1152 as later4
 
 # The missing message arrives. The application should receive it immediately, so twice the
 # RTO is much more than enough. A real sender would retransmit the message in this time,

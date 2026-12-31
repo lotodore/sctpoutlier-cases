@@ -36,7 +36,7 @@ setup   testobj   sctp.heartbeat=5*sctp.rto
 setup   testobj   sctp.nodelay=on
 setup   testobj   sctp.sndbuf=2M
 
-setup   diagtool  sctp.init streams=1
+setup   diagtool  sctp.init
 connect diagtool
 
 # The testobject sends without a break and the diagtool acknowledges nothing. The
@@ -44,7 +44,7 @@ connect diagtool
 # This is where the race happens. Go on after the third retransmission of the
 # first message.
 stop    diagtool  sctp.sack log=off
-flood   testobj   sctp.message sid=0 as load until=load_ends
+flood   testobj   sctp.message as load until=load_ends
 wait    diagtool  sctp.data of=load rtx>=3 log=off
 sync    load_ends log=off
 
@@ -58,14 +58,14 @@ sync    all_acknowledged log=off
 # acknowledged. Late acknowledgements (SACK) look like a slow network, so that
 # usrsctp calculates a timeout above the maximum.
 delay   diagtool  sctp.sack by=sctp.rto/2
-send    testobj   sctp.message sid=0 count=10 each=sctp.dry as measure
+send    testobj   sctp.message count=10 each=sctp.dry as measure
 sync    rtt_measured
 
 # The testobject sends one last message, which is not acknowledged. usrsctp has
 # to retransmit it.
 stop    diagtool  sctp.sack
 sync    no_more_sacks
-send    testobj   sctp.message sid=0 as last
+send    testobj   sctp.message as last
 wait    diagtool  sctp.data of=last
 
 # A fixed usrsctp retransmits the message. If a HEARTBEAT comes instead, usrsctp was
@@ -75,4 +75,4 @@ check   diagtool  no sctp.data rtx of=last   # the last message was not retransm
 
 # Ask usrsctp itself whether the last message is still outstanding.
 sync    observed
-check   testobj   sctp.status unack>=1       # usrsctp knows that it is unacknowledged, so it should have been retransmitted
+check   testobj   sctp.status unack>=1   # usrsctp knows that it is unacknowledged, so it should have been retransmitted
