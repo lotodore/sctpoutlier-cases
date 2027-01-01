@@ -1,4 +1,4 @@
-# Usage: awk -f tools/series.awk testspecs/*.ospec.txt
+# Usage: awk -f tools/testseries.awk testspecs/*.ospec.txt
 # cargo outlier check validates the headers. Each output row describes one
 # series: test, implementation, expectation, number of runs, version (- for default).
 function count(value, option) {

@@ -69,7 +69,7 @@ build_and_run_test_series() {
 # Use Cargo's locked dependency when it already provides the requested version.
 # All other explicit versions need a directory for cargo outlier build.
 plan_test_series() {
-    awk -v override="$repeat" -f "$tools_dir/series.awk" "$project"/testspecs/*.ospec.txt \
+    awk -v override="$repeat" -f "$tools_dir/testseries.awk" "$project"/testspecs/*.ospec.txt \
         >"$destination/plan" || return 1
     while read -r name implementation expectation count version; do
         if [ "$implementation" = dcsctp ] &&
