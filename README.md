@@ -137,14 +137,15 @@ cd sctpoutlier-specs
 claude "Write a test for https://github.com/sctplab/usrsctp/issues/<number>"
 ```
 
-It follows [CLAUDE.md](CLAUDE.md): check whether the bug can be reproduced on a single
-computer, write the specification, run the test, and compare the result with a fixed version
-and another SCTP implementation. usrsctp has to be installed before, dcsctp is downloaded.
+Claude Code follows the instructions in [AGENTS.md](AGENTS.md). It checks
+whether the bug can be reproduced on a single computer, writes the specification, runs
+the test, and compares the result with a fixed version and another SCTP implementation.
+usrsctp has to be installed before, dcsctp is downloaded.
 For the C++ version in WebRTC, see [cppdcsctp](#cppdcsctp).
 
 sctpoutlier generates the code from the specification without AI, and always the same code.
 
-Without AI, start with a copy of a similar specification. CLAUDE.md is also a guide for
+Without AI, start with a copy of a similar specification. [AGENTS.md](AGENTS.md) is also a guide for
 people, and [LANGUAGE.md](https://github.com/lotodore/sctpoutlier/blob/main/LANGUAGE.md)
 describes all statements.
 
@@ -300,9 +301,11 @@ exits with code 2. Keep the same working directory for all steps. The header fie
 directory `generated/testcode/<implementation>/<test>/`. Choose a unique test name
 for each test of the same implementation.
 
-Use `--all` in place of the paths to select `./testspecs/*.ospec.txt` in file name
-order (subdirectories are skipped). `cargo outlier clean --all` also removes the
-programs, logs and generated code for cross-checks.
+Use `--all` in place of the paths to process visible `*.ospec.txt` files directly
+in `./testspecs/` in file name order. It skips subdirectories and names starting
+with a dot. To check a hidden draft, pass its path explicitly, for example
+`cargo outlier check testspecs/.draft.ospec.txt`. The command `cargo outlier clean --all`
+also removes the programs, logs and generated code for cross-checks.
 
 Comments in the code that start with `SPEC:` quote the specification, and the first
 eight digits of its hash are part of the code. `cargo outlier check --all` checks that the

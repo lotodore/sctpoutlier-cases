@@ -30,100 +30,118 @@ directory of WebRTC builds. See README.md for the directory layout.
 HELP
 }
 
-# 'check --all' stops at the first mismatch. Generate a reference copy to
-# list every file that differs, excluding build artifacts.
-show_generated_code_differences() {
-    reference_dir="$destination/reference"
-    mkdir -p "$reference_dir"
-    ln -s "$destination/testspecs" "$reference_dir/testspecs"
-
-    if (cd "$reference_dir" && cargo outlier generate --all >/dev/null); then
-        diff -qr -x target -x diagtool -x testobject \
-            "$project/generated/testcode" "$reference_dir/generated/testcode" || true
-        echo "Regenerate the test code with cargo outlier generate testspecs/*.ospec.txt." >&2
-    fi
-}
-
-# Build once per test series. Pass any arguments to the build command.
-build_and_run_test_series() {
-    printf '\n%s  (expected %s, runs=%s)\n' "$name" "$expectation" "$count"
-    if [ "$#" -gt 0 ]; then
-        printf '  Build options: %s\n' "$*"
-    fi
-
-    if cargo outlier build "$spec" "$@" >"$series_log" 2>&1 &&
-       cargo outlier run "$spec" --expect "$expectation" --repeat "$count" \
-           >>"$series_log" 2>&1
-    then
-        tail -n 1 "$series_log"
-    else
-        cat "$series_log" >&2
-        failed_series=$((failed_series + 1))
-    fi
-}
-
-# Provide the visible test specification files for the code comparison,
-# the test series planner and the test runs.
+# Keep a single set of visible inputs for the code check and all test series.
 prepare_project() (
+    local project="$1" destination="$2" spec
     cd "$project"
+
     set --
     for spec in testspecs/*.ospec.txt; do
-        if [ -f "$spec" ]; then set -- "$@" "$spec"; fi
+        if [ -f "$spec" ]; then
+            set -- "$@" "$spec"
+        fi
     done
     if [ "$#" -eq 0 ]; then
         echo "No visible specifications found in $project/testspecs/" >&2
         exit 2
     fi
+
     mkdir -p "$destination/testspecs" "$destination/generated"
     cp "$@" "$destination/testspecs/"
 
-    # Only build and run can write to the generated code or replace logs.
-    if [ "$mode" = run ]; then
-        if [ -d generated/testcode ]; then
-            cp -R generated/testcode "$destination/generated/"
-        fi
-    else
+    # Read-only checks can use the original code. Builds need their own copy.
+    if [ "$mode" != run ]; then
         ln -s "$PWD/generated/testcode" "$destination/generated/testcode"
+    elif [ -d generated/testcode ]; then
+        cp -R generated/testcode "$destination/generated/"
     fi
 )
 
-# Use Cargo's locked dependency when it already provides the requested version.
-# All other explicit versions need a directory for cargo outlier build.
-plan_test_series() {
-    (cd "$destination" && awk -v override="$repeat" -f "$tools_dir/testseries.awk" testspecs/*.ospec.txt) \
-        >"$destination/plan" || return 1
-    while read -r name implementation expectation count version encoded_path; do
-        if [ "$implementation" = dcsctp ] &&
-           grep -Fqx "dcsctp = \"=$version\"" "$destination/generated/testcode/dcsctp/$name/Cargo.toml"; then
-            version=-
-        fi
-        printf '%s %s %s %s %s %s\n' "$name" "$implementation" "$expectation" "$count" "$version" "$encoded_path"
-    done < "$destination/plan" > "$destination/series"
+# 'check --all' stops at the first mismatch. Generate a reference copy to
+# list every file that differs, excluding build artifacts.
+show_generated_code_differences() {
+    local project="$1" destination="$2"
+    local reference_dir="$destination/reference"
+
+    mkdir -p "$reference_dir"
+    ln -s "$destination/testspecs" "$reference_dir/testspecs"
+    if (cd "$reference_dir" && cargo outlier generate --all >/dev/null); then
+        diff -qr -x target -x diagtool -x testobject \
+            "$project/generated/testcode" "$reference_dir/generated/testcode" || true
+        echo "Regenerate the test code with cargo outlier generate --all." >&2
+    fi
 }
 
-run_test_series_for_library_version() {
+plan_test_series() (
+    local destination="$1"
+    local test_name implementation expectation runs version encoded_path
+    cd "$destination"
+    awk -v override="$repeat" -f "$tools_dir/testseries.awk" testspecs/*.ospec.txt > plan
+
+    # A matching Cargo dependency needs no separate dcsctp checkout.
+    while read -r test_name implementation expectation runs version encoded_path; do
+        if [ "$implementation" = dcsctp ] &&
+           grep -Fqx "dcsctp = \"=$version\"" "generated/testcode/dcsctp/$test_name/Cargo.toml"; then
+            version=-
+        fi
+        printf '%s %s %s %s %s %s\n' \
+            "$test_name" "$implementation" "$expectation" "$runs" "$version" "$encoded_path"
+    done < plan > series
+)
+
+# Resolve configuration paths before switching to a temporary directory.
+absolute_path() {
+    local path="$1"
+    case "$path" in
+        ''|/*) printf '%s\n' "$path" ;;
+        *) printf '%s/%s\n' "$PWD" "$path" ;;
+    esac
+}
+
+# An empty path selects the system installation or Cargo.lock.
+library_directory() {
+    local implementation="$1" version="$2"
+    local base="$versions_dir/$implementation" directory short
+
     case "$implementation:$version" in
-        usrsctp:-) directory=${USRSCTP_PREFIX:-} ;;
-        dcsctp:-) directory= ;;
-        *)
-            base="$versions_dir/$implementation"
-            if [ "$implementation" = cppdcsctp ]; then
-                base=${CPPDCSCTP_DIR:-$base}
-                if [ "$version" = - ]; then version=tested; fi
-            fi
-            directory="$base/$version"
-            # Existing local builds use the first seven digits of a commit.
-            if [ "${#version}" -eq 40 ] && [ ! -d "$directory" ]; then
-                short="$base/$(printf '%.7s' "$version")"
-                if [ -d "$short" ]; then directory=$short; fi
-            fi ;;
+        usrsctp:-) printf '%s\n' "$usrsctp_prefix"; return ;;
+        dcsctp:-) return 0 ;;
+        cppdcsctp:*)
+            base=$cppdcsctp_dir
+            if [ "$version" = - ]; then version=tested; fi
+            ;;
     esac
-    case "$directory" in
-        '') build_and_run_test_series; return ;;
-        /*) ;;
-        *) directory="$start_dir/$directory" ;;
-    esac
-    build_and_run_test_series "--$implementation" "$directory"
+
+    directory="$base/$version"
+
+    # Existing local builds use the first seven digits of a commit.
+    if [ "${#version}" -eq 40 ] && [ ! -d "$directory" ]; then
+        short="$base/$(printf '%.7s' "$version")"
+        if [ -d "$short" ]; then directory=$short; fi
+    fi
+    printf '%s\n' "$directory"
+}
+
+run_test_series() {
+    local test_name="$1" implementation="$2" expectation="$3"
+    local runs="$4" version="$5" spec="$6" directory
+
+    printf '\n%s  (expected %s, runs=%s)\n' "$test_name" "$expectation" "$runs"
+    directory=$(library_directory "$implementation" "$version") || return 1
+    set --
+    if [ -n "$directory" ]; then
+        set -- "--$implementation" "$directory"
+        printf '  Build options: %s\n' "$*"
+    fi
+
+    if cargo outlier build "$spec" "$@" >"$series_log" 2>&1 &&
+       cargo outlier run "$spec" --expect "$expectation" --repeat "$runs" >>"$series_log" 2>&1
+    then
+        tail -n 1 "$series_log"
+    else
+        cat "$series_log" >&2
+        return 1
+    fi
 }
 
 mode=run
@@ -161,12 +179,12 @@ for project do
     index=$((index + 1))
     destination="$work_dir/$index"
     printf '\nChecking generated code in %s\n' "$project"
-    prepare_project
+    prepare_project "$project" "$destination"
     if ! (cd "$destination" && cargo outlier check --all); then
         code_status=1
-        show_generated_code_differences
+        show_generated_code_differences "$project" "$destination"
     fi
-    plan_test_series || exit 2
+    plan_test_series "$destination"
 done
 
 case "$mode" in
@@ -178,7 +196,9 @@ case "$mode" in
         exit "$code_status" ;;
 esac
 
-versions_dir=${SCTP_VERSIONS_DIR:-$tools_dir/../..}
+versions_dir=$(absolute_path "${SCTP_VERSIONS_DIR:-$tools_dir/../..}")
+cppdcsctp_dir=$(absolute_path "${CPPDCSCTP_DIR:-$versions_dir/cppdcsctp}")
+usrsctp_prefix=$(absolute_path "${USRSCTP_PREFIX:-}")
 
 # Some tests expect a crash. Keep core dumps out of the test directories.
 ulimit -c 0
@@ -193,9 +213,12 @@ for project do
     printf '\nRunning tests in %s\n' "$project"
 
     cd "$destination"
-    while read -r name implementation expectation count version encoded_path; do
+    while read -r test_name implementation expectation runs version encoded_path; do
         spec=$(printf '%b' "$encoded_path")
-        run_test_series_for_library_version </dev/null
+        if ! run_test_series "$test_name" "$implementation" "$expectation" \
+                "$runs" "$version" "$spec" </dev/null; then
+            failed_series=$((failed_series + 1))
+        fi
     done < series
     cd "$start_dir"
 done
