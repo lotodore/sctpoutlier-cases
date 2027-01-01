@@ -4,6 +4,7 @@ title    cppdcsctp retransmits a message after its lifetime has expired
 authors  Lothar May and Claude Opus 5.6
 link     https://issues.webrtc.org/issues/572113603
 affected c743fa65f59479815d5715564d9caf6fca660cde
+fixed    8bf6fb4d989e656e366613657b2a95b4b917bf15
 testobj  cppdcsctp
 
 # An application can limit the lifetime of a message (partial reliability). When

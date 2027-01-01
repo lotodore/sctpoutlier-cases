@@ -44,6 +44,8 @@ them. **Only use the tool, do not read its source code.**
    Below the description, add the block with the commands that generate the code, as in the
    existing specifications. It is a comment block of its own, because the description is
    copied into the generated files.
+   Put the optional fields `affected`, `fixed` and `flags` in that order before
+   `testobj`. Use `flags race` for a race. See [Check all tests](README.md#check-all-tests).
 4. **Run it:**
    `cargo outlier check testspecs/<test>.ospec.txt`,
    `cargo outlier generate <test> && cargo outlier build <test> | tail -3`,
@@ -57,10 +59,10 @@ them. **Only use the tool, do not read its source code.**
    same authors and can have the same bugs, so the independent cross-check of both is
    usrsctp. Build other versions outside of this repository. Every series deletes the logs
    of the one before, so read them first.
-   For cppdcsctp, a bug that is already fixed needs two libraries: the commit before the
-   fix and the fix itself.
-   Name the version with the bug in the header (`affected`), and the fix, if there is one,
-   in the description. `build` then prints whether it has found this version.
+   Name the version with the bug in `affected` and a verified fix in `fixed` if available.
+   Use full commit IDs for cppdcsctp. Mention the fix in the description as well so
+   readers of the generated code can find it. The check script gets both versions from
+   the header.
 6. **Read the generated code** once, `diagtool.rs` and `testobject.*`, as if somebody else
    had posted it.
 7. **Add a line** to the table in `README.md`.
@@ -98,8 +100,8 @@ is finished.
 - Names: `<implementation>_issue<number>`, `<implementation>_pr<number>` or
   `<implementation>_<short name>`, with the implementation that has the bug. For cppdcsctp,
   the number is the one of issues.webrtc.org.
-- Never change files in `generated/testcode/` by hand. `cargo outlier check --all` has to
-  pass.
+- Never change files in `generated/testcode/` by hand. `tools/check-all.sh --code-only`
+  has to pass. It runs `cargo outlier check --all` and checks the CI settings.
 - Do not change existing specifications, not even to add `affected`. This would change their
   hash, and their code is already published.
 - Everything in this repository is in English and plain ASCII. Refer to people as "they" if

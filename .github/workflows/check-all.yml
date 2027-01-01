@@ -1,0 +1,66 @@
+name: Check SCTP tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-all-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-all:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      RACE_RUNS: ${{ vars.RACE_RUNS }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get the generator and its WebRTC build script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: lotodore/sctpoutlier
+          ref: b99b54c1d4a3edd30b88b88ed789282d2de3f69d
+          path: sctpoutlier
+          persist-credentials: false
+
+      - name: Check specifications and collect required versions
+        id: versions
+        run: |
+          cargo install --locked --path sctpoutlier
+          tools/check-all.sh --list-versions > "$RUNNER_TEMP/versions"
+          cat "$RUNNER_TEMP/versions"
+          echo "key=$(sha256sum "$RUNNER_TEMP/versions" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Install system usrsctp if needed
+        run: |
+          if grep -qx 'usrsctp -' "$RUNNER_TEMP/versions"; then
+            sudo apt-get update
+            sudo apt-get install -y libusrsctp-dev
+          fi
+
+      - name: Cache versioned libraries
+        id: libraries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/libraries
+          key: libraries-ubuntu-24.04-${{ steps.versions.outputs.key }}-${{ hashFiles('tools/prepare-versions.sh', 'sctpoutlier/tools/build-cppdcsctp.sh') }}
+
+      - name: Prepare versions from the specification headers
+        if: steps.libraries.outputs.cache-hit != 'true'
+        env:
+          SCTP_VERSIONS_DIR: ${{ runner.temp }}/libraries
+        run: tools/prepare-versions.sh sctpoutlier/tools/build-cppdcsctp.sh < "$RUNNER_TEMP/versions"
+
+      - name: Run test series
+        env:
+          SCTP_VERSIONS_DIR: ${{ runner.temp }}/libraries
+        run: tools/check-all.sh

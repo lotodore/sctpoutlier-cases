@@ -4,6 +4,7 @@ title    cppdcsctp holds back the FORWARD-TSN for an abandoned message
 authors  Lothar May and Claude Opus 5.6
 link     https://issues.webrtc.org/issues/572239331
 affected 04db1a152381fe4694a2d532d3d1c6c481c09221
+fixed    e741d2dda61ececf040503855fc7d3b7cd86d15a
 testobj  cppdcsctp
 
 # If a message with a limited number of retransmissions is lost, the sender abandons

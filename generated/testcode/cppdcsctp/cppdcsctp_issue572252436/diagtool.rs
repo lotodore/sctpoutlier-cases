@@ -30,7 +30,7 @@ use diagtool_base::{Diagtool, Outcome};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "cppdcsctp_issue572252436 f2f75089";
+const TEST_ID: &str = "cppdcsctp_issue572252436 3e284c69";
 
 /// Runs the test below and prints its result.
 fn main() -> ExitCode {

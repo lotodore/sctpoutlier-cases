@@ -221,6 +221,65 @@ cargo outlier run usrsctp_issue760 --testobj cppdcsctp --repeat 100 --expect fix
 A commit ID of WebRTC as the second argument of the script selects another version, in a
 directory of its own.
 
+## Check all tests
+
+[GitHub Actions](.github/workflows/check-all.yml) checks pull requests and pushes to
+`main`. You can also start it from the Actions tab or run the same script locally.
+
+```
+tools/check-all.sh --code-only
+tools/check-all.sh
+```
+
+The first command checks the specifications and the generated code. The second
+also builds and runs the tests in a temporary directory, one series at a time
+because they share the same ports.
+
+The header determines which series to run. The bug must occur at least once on
+the affected version. If the header names a `fixed` version, the script builds
+the test again against that version. The bug must never occur in this second
+series. Any error fails the series.
+
+The same count applies to both versions. The first matching rule wins.
+
+| Setting | Runs per version |
+|---|---|
+| `tools/check-all.sh --repeat 5` | 5 for every test |
+| `flags race` in the header | 100 by default, as in [usrsctp_pr780](testspecs/usrsctp_pr780.ospec.txt) |
+| None of the above | 1 |
+
+Set `RACE_RUNS` in the environment or as a GitHub Actions variable to change the
+default for races. Counts must be between 1 and 100000. A direct `cargo outlier run`
+still runs once unless you pass `--repeat`.
+
+The optional fields `affected`, `fixed` and `flags` go before `testobj` in that order.
+See [an example with a fix](testspecs/cppdcsctp_issue572113603.ospec.txt).
+Regenerate the code after editing the header because it changes the test ID.
+
+### Prepare libraries
+
+`tools/check-all.sh --list-versions` checks the code and lists the libraries needed
+by all tests. A dash means the default installation of usrsctp, the dcsctp version
+in `Cargo.lock` or the default version of the [WebRTC build script](#cppdcsctp).
+Install usrsctp if needed or point `USRSCTP_PREFIX` at its installation directory.
+
+For other versions, the script expects an installation of usrsctp, a dcsctp
+checkout or a cppdcsctp build in `$SCTP_VERSIONS_DIR/<implementation>/<version>`.
+The default base directory is the parent of this repository. For commits, existing
+directories named with the first seven digits also work. `CPPDCSCTP_DIR` overrides
+the base directory for cppdcsctp builds only.
+
+To prepare a fresh directory as in CI, download the [build script](#cppdcsctp)
+and run the following from the repository root. Building a specific usrsctp
+version also needs CMake.
+
+```
+export SCTP_VERSIONS_DIR="$(mktemp -d)"
+tools/check-all.sh --list-versions > "$SCTP_VERSIONS_DIR/versions"
+tools/prepare-versions.sh ./build-cppdcsctp.sh < "$SCTP_VERSIONS_DIR/versions"
+tools/check-all.sh
+```
+
 ## Test specifications
 
 Comments in the code that start with `SPEC:` quote the specification, and the first

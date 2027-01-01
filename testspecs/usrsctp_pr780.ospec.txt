@@ -3,6 +3,7 @@ test    usrsctp_pr780
 title   usrsctp stops retransmitting although data is unacknowledged
 authors Lothar May and Claude Opus 5.6
 link    https://github.com/sctplab/usrsctp/pull/780
+flags   race
 testobj usrsctp
 
 # usrsctp counts its running retransmission timers. If a timer expires while the

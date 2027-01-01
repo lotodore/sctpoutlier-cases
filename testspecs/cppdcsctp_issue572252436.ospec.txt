@@ -4,6 +4,7 @@ title    cppdcsctp retransmits a lost message several times without a reason
 authors  Lothar May and Claude Opus 5.6
 link     https://issues.webrtc.org/issues/572252436
 affected 1670ec1deb4bc18c0b21c6c458a0436eca6fdbb1
+fixed    55344d2a9f7538abba16cc2640dae54031db37b4
 testobj  cppdcsctp
 
 # If a message is lost, the peer reports the gap in the acknowledgement (SACK) of
