@@ -28,7 +28,7 @@ use diagtool_base::{Diagtool, Outcome, RE_CONFIG};
 use std::process::ExitCode;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "usrsctp_issue779 f81ef672";
+const TEST_ID: &str = "usrsctp_issue779 21bf6b7b";
 
 // Result codes in the answer to a stream reset, see RFC 6525.
 const IN_PROGRESS: u32 = 6;

@@ -13,7 +13,7 @@
 #include "testobject_base.h"
 
 /* Name of the test and start of the SHA-256 of its specification. */
-#define TEST_ID "usrsctp_issue788 59b26a73"
+#define TEST_ID "usrsctp_issue788 606d2bb9"
 
 #define RTO 20                       /* retransmission timeout in milliseconds */
 #define HEARTBEAT_INTERVAL (5 * RTO) /* in milliseconds, without sending anything else */

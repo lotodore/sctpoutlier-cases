@@ -20,10 +20,10 @@ testobj dcsctp
 # after it.
 
 # The code of this test is generated from this specification with sctpoutlier, which
-# needs Rust. Place the specification in a directory named "testspecs", then run:
+# needs Rust. Run these commands from the directory containing testspecs/.
 #
 #   cargo install --git https://github.com/lotodore/sctpoutlier sctpoutlier
-#   cargo outlier generate dcsctp_pr187
+#   cargo outlier generate testspecs/dcsctp_pr187.ospec.txt
 
 setup   testobj   role=server
 

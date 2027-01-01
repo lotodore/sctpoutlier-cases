@@ -17,7 +17,7 @@ use dcsctp::api::Options;
 use testobject_base::Testobject;
 
 /// Name of the test and start of the SHA-256 of its specification.
-const TEST_ID: &str = "dcsctp_pr187 1a4a792e";
+const TEST_ID: &str = "dcsctp_pr187 2096e8dc";
 
 /// How many messages to send.
 const EARLIER_MESSAGES: u32 = 32768;

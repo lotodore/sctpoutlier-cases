@@ -15,8 +15,10 @@ There are three implementations:
   "cppdcsctp" in `README.md`. Every `build` needs `--cppdcsctp <directory>`, `run` does not.
   There are no versions, only commits of WebRTC, and it has to be one since 2026-03-07.
 
-The header of a specification names the implementation it was made for. `--testobj` selects
-another one, for `build` and for `run`.
+Pass the specification's file path to `check`, `unify`, `generate`, `build`, `run` and `clean`.
+Run all steps from the repository root. The header fields `test` and `testobj` determine
+the output directory. Choose a unique test name within each implementation. Use
+`--testobj` for both `build` and `run` to select another implementation.
 
 `cargo outlier language` is the complete reference of the language. Read it before you write
 a specification. For the style, read one existing specification that is similar, not all of
@@ -41,15 +43,21 @@ them. **Only use the tool, do not read its source code.**
    Name the authors in the header, directly below `title`: `authors <name> and <model>`.
    These are the user and the model that writes the specification. Ask the user which name
    to use.
-   Below the description, add the block with the commands that generate the code, as in the
-   existing specifications. It is a comment block of its own, because the description is
-   copied into the generated files.
+   Below the description, add the commands that generate the code, as in the existing
+   specifications. Use the actual path of the new file in the `generate` command.
+   Keep this comment block separate because the description is copied into the generated files.
    Put the optional fields `affected`, `fixed` and `flags` in that order before
    `testobj`. Use `flags race` for a race. See [Check all tests](README.md#check-all-tests).
-4. **Run it:**
-   `cargo outlier check testspecs/<test>.ospec.txt`,
-   `cargo outlier generate <test> && cargo outlier build <test> | tail -3`,
-   `cargo outlier run <test> --repeat 20 | tail -3`.
+4. **Run it.** Set `spec` to the path of the file you wrote in step 3.
+
+   ```sh
+   spec="testspecs/<test>.ospec.txt"
+   cargo outlier check "$spec" &&
+   cargo outlier generate "$spec" &&
+   cargo outlier build "$spec" &&
+   cargo outlier run "$spec" --repeat 20
+   ```
+
    20 runs per series are enough, also in step 5. A race needs 100, because it does not
    occur in every run.
    After a change of the specification, run `generate` again.

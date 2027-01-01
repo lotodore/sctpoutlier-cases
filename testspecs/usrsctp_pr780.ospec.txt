@@ -15,10 +15,10 @@ testobj usrsctp
 # necessary.
 
 # The code of this test is generated from this specification with sctpoutlier, which
-# needs Rust. Place the specification in a directory named "testspecs", then run:
+# needs Rust. Run these commands from the directory containing testspecs/.
 #
 #   cargo install --git https://github.com/lotodore/sctpoutlier sctpoutlier
-#   cargo outlier generate usrsctp_pr780
+#   cargo outlier generate testspecs/usrsctp_pr780.ospec.txt
 
 setup   testobj   role=server
 

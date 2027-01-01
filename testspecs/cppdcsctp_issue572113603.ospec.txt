@@ -19,10 +19,10 @@ testobj  cppdcsctp
 # Fixed in WebRTC by commit 8bf6fb4d989e656e366613657b2a95b4b917bf15.
 
 # The code of this test is generated from this specification with sctpoutlier, which
-# needs Rust. Place the specification in a directory named "testspecs", then run:
+# needs Rust. Run these commands from the directory containing testspecs/.
 #
 #   cargo install --git https://github.com/lotodore/sctpoutlier sctpoutlier
-#   cargo outlier generate cppdcsctp_issue572113603
+#   cargo outlier generate testspecs/cppdcsctp_issue572113603.ospec.txt
 
 setup   testobj   role=server
 

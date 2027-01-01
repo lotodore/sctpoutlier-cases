@@ -12,6 +12,7 @@ also build and run the existing code in a temporary copy, even if it is out
 of date. A code mismatch still makes the overall check fail.
 
 Without project directories, check the repository containing this script.
+Only visible *.ospec.txt files directly in testspecs/ are included.
 Each test runs once per version, or RACE_RUNS times for "flags race"
 (default 100). Use --repeat N to run every test N times per version.
 Counts range from 1 to 100000.
@@ -34,29 +35,24 @@ HELP
 show_generated_code_differences() {
     reference_dir="$destination/reference"
     mkdir -p "$reference_dir"
-    cp -R "$project/testspecs" "$reference_dir/"
+    ln -s "$destination/testspecs" "$reference_dir/testspecs"
 
     if (cd "$reference_dir" && cargo outlier generate --all >/dev/null); then
         diff -qr -x target -x diagtool -x testobject \
             "$project/generated/testcode" "$reference_dir/generated/testcode" || true
-        echo "Regenerate the test code with cargo outlier generate --all." >&2
+        echo "Regenerate the test code with cargo outlier generate testspecs/*.ospec.txt." >&2
     fi
 }
 
-# Build once per series. Pass any remaining arguments to the build command.
+# Build once per test series. Pass any arguments to the build command.
 build_and_run_test_series() {
-    test_name=$1
-    expected=$2
-    runs=$3
-    shift 3
-
-    printf '\n%s  (expected %s, runs=%s)\n' "$test_name" "$expected" "$runs"
+    printf '\n%s  (expected %s, runs=%s)\n' "$name" "$expectation" "$count"
     if [ "$#" -gt 0 ]; then
         printf '  Build options: %s\n' "$*"
     fi
 
-    if cargo outlier build "$test_name" "$@" >"$series_log" 2>&1 &&
-       cargo outlier run "$test_name" --expect "$expected" --repeat "$runs" \
+    if cargo outlier build "$spec" "$@" >"$series_log" 2>&1 &&
+       cargo outlier run "$spec" --expect "$expectation" --repeat "$count" \
            >>"$series_log" 2>&1
     then
         tail -n 1 "$series_log"
@@ -66,17 +62,42 @@ build_and_run_test_series() {
     fi
 }
 
+# Provide the visible test specification files for the code comparison,
+# the test series planner and the test runs.
+prepare_project() (
+    cd "$project"
+    set --
+    for spec in testspecs/*.ospec.txt; do
+        if [ -f "$spec" ]; then set -- "$@" "$spec"; fi
+    done
+    if [ "$#" -eq 0 ]; then
+        echo "No visible specifications found in $project/testspecs/" >&2
+        exit 2
+    fi
+    mkdir -p "$destination/testspecs" "$destination/generated"
+    cp "$@" "$destination/testspecs/"
+
+    # Only build and run can write to the generated code or replace logs.
+    if [ "$mode" = run ]; then
+        if [ -d generated/testcode ]; then
+            cp -R generated/testcode "$destination/generated/"
+        fi
+    else
+        ln -s "$PWD/generated/testcode" "$destination/generated/testcode"
+    fi
+)
+
 # Use Cargo's locked dependency when it already provides the requested version.
 # All other explicit versions need a directory for cargo outlier build.
 plan_test_series() {
-    awk -v override="$repeat" -f "$tools_dir/testseries.awk" "$project"/testspecs/*.ospec.txt \
+    (cd "$destination" && awk -v override="$repeat" -f "$tools_dir/testseries.awk" testspecs/*.ospec.txt) \
         >"$destination/plan" || return 1
-    while read -r name implementation expectation count version; do
+    while read -r name implementation expectation count version encoded_path; do
         if [ "$implementation" = dcsctp ] &&
-           grep -Fqx "dcsctp = \"=$version\"" "$project/generated/testcode/dcsctp/$name/Cargo.toml"; then
+           grep -Fqx "dcsctp = \"=$version\"" "$destination/generated/testcode/dcsctp/$name/Cargo.toml"; then
             version=-
         fi
-        printf '%s %s %s %s %s\n' "$name" "$implementation" "$expectation" "$count" "$version"
+        printf '%s %s %s %s %s %s\n' "$name" "$implementation" "$expectation" "$count" "$version" "$encoded_path"
     done < "$destination/plan" > "$destination/series"
 }
 
@@ -98,11 +119,11 @@ run_test_series_for_library_version() {
             fi ;;
     esac
     case "$directory" in
-        '') build_and_run_test_series "$name" "$expectation" "$count"; return ;;
+        '') build_and_run_test_series; return ;;
         /*) ;;
         *) directory="$start_dir/$directory" ;;
     esac
-    build_and_run_test_series "$name" "$expectation" "$count" "--$implementation" "$directory"
+    build_and_run_test_series "--$implementation" "$directory"
 }
 
 mode=run
@@ -139,9 +160,9 @@ for project do
     case "$project" in -*) print_usage >&2; exit 2 ;; esac
     index=$((index + 1))
     destination="$work_dir/$index"
-    mkdir "$destination"
     printf '\nChecking generated code in %s\n' "$project"
-    if ! (cd "$project" && cargo outlier check --all); then
+    prepare_project
+    if ! (cd "$destination" && cargo outlier check --all); then
         code_status=1
         show_generated_code_differences
     fi
@@ -171,13 +192,9 @@ for project do
     destination="$work_dir/$index"
     printf '\nRunning tests in %s\n' "$project"
 
-    # 'build' can generate missing code and 'run' replaces previous logs.
-    # Keep both operations in the temporary copy.
-    mkdir "$destination/generated"
-    cp -R "$project/testspecs" "$destination/"
-    cp -R "$project/generated/testcode" "$destination/generated/"
     cd "$destination"
-    while read -r name implementation expectation count version; do
+    while read -r name implementation expectation count version encoded_path; do
+        spec=$(printf '%b' "$encoded_path")
         run_test_series_for_library_version </dev/null
     done < series
     cd "$start_dir"
