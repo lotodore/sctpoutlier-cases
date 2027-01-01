@@ -24,18 +24,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Get the generator and its WebRTC build script
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: lotodore/sctpoutlier
-          ref: b99b54c1d4a3edd30b88b88ed789282d2de3f69d
-          path: sctpoutlier
-          persist-credentials: false
+      - name: Install the generator
+        run: |
+          cargo install --locked --git https://github.com/lotodore/sctpoutlier.git \
+            --rev "$(cat tools/sctpoutlier.rev)" sctpoutlier
 
       - name: Check specifications and collect required versions
         id: versions
         run: |
-          cargo install --locked --path sctpoutlier
           tools/check-all.sh --list-versions > "$RUNNER_TEMP/versions"
           cat "$RUNNER_TEMP/versions"
           echo "key=$(sha256sum "$RUNNER_TEMP/versions" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
@@ -52,13 +48,13 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/libraries
-          key: libraries-ubuntu-24.04-${{ steps.versions.outputs.key }}-${{ hashFiles('tools/prepare-versions.sh', 'sctpoutlier/tools/build-cppdcsctp.sh') }}
+          key: libraries-ubuntu-24.04-${{ steps.versions.outputs.key }}-${{ hashFiles('tools/prepare-versions.sh', 'tools/sctpoutlier.rev') }}
 
       - name: Prepare versions from the specification headers
         if: steps.libraries.outputs.cache-hit != 'true'
         env:
           SCTP_VERSIONS_DIR: ${{ runner.temp }}/libraries
-        run: tools/prepare-versions.sh sctpoutlier/tools/build-cppdcsctp.sh < "$RUNNER_TEMP/versions"
+        run: tools/prepare-versions.sh < "$RUNNER_TEMP/versions"
 
       - name: Run test series
         env:

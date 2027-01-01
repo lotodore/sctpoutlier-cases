@@ -269,14 +269,16 @@ The default base directory is the parent of this repository. For commits, existi
 directories named with the first seven digits also work. `CPPDCSCTP_DIR` overrides
 the base directory for cppdcsctp builds only.
 
-To prepare a fresh directory as in CI, download the [build script](#cppdcsctp)
-and run the following from the repository root. Building a specific usrsctp
-version also needs CMake.
+To prepare a fresh directory as in CI, run the following from the repository root.
+If the list includes cppdcsctp, `prepare-versions.sh` fetches the [WebRTC build
+script](#cppdcsctp) once with Git and uses it for all requested WebRTC versions.
+[tools/sctpoutlier.rev](tools/sctpoutlier.rev) pins the commit for both the build
+script and the generator in CI. Building a specific usrsctp version also needs CMake.
 
 ```
 export SCTP_VERSIONS_DIR="$(mktemp -d)"
 tools/check-all.sh --list-versions > "$SCTP_VERSIONS_DIR/versions"
-tools/prepare-versions.sh ./build-cppdcsctp.sh < "$SCTP_VERSIONS_DIR/versions"
+tools/prepare-versions.sh < "$SCTP_VERSIONS_DIR/versions"
 tools/check-all.sh
 ```
 

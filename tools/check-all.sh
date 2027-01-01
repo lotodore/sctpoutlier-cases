@@ -3,7 +3,7 @@
 set -eu
 unset CDPATH
 
-usage() {
+print_usage() {
     cat <<'HELP'
 Usage: tools/check-all.sh [--code-only | --list-versions | --repeat N] [project ...]
 
@@ -31,7 +31,7 @@ HELP
 
 # 'check --all' stops at the first mismatch. Generate a reference copy to
 # list every file that differs, excluding build artifacts.
-show_differences() {
+show_generated_code_differences() {
     reference_dir="$destination/reference"
     mkdir -p "$reference_dir"
     cp -R "$project/testspecs" "$reference_dir/"
@@ -44,7 +44,7 @@ show_differences() {
 }
 
 # Build once per series. Pass any remaining arguments to the build command.
-run_series() {
+build_and_run_test_series() {
     test_name=$1
     expected=$2
     runs=$3
@@ -68,7 +68,7 @@ run_series() {
 
 # Use Cargo's locked dependency when it already provides the requested version.
 # All other explicit versions need a directory for cargo outlier build.
-plan_series() {
+plan_test_series() {
     awk -v override="$repeat" -f "$tools_dir/series.awk" "$project"/testspecs/*.ospec.txt \
         >"$destination/plan" || return 1
     while read -r name implementation expectation count version; do
@@ -80,7 +80,7 @@ plan_series() {
     done < "$destination/plan" > "$destination/series"
 }
 
-run_version() {
+run_test_series_for_library_version() {
     case "$implementation:$version" in
         usrsctp:-) directory=${USRSCTP_PREFIX:-} ;;
         dcsctp:-) directory= ;;
@@ -98,21 +98,21 @@ run_version() {
             fi ;;
     esac
     case "$directory" in
-        '') run_series "$name" "$expectation" "$count"; return ;;
+        '') build_and_run_test_series "$name" "$expectation" "$count"; return ;;
         /*) ;;
         *) directory="$start_dir/$directory" ;;
     esac
-    run_series "$name" "$expectation" "$count" "--$implementation" "$directory"
+    build_and_run_test_series "$name" "$expectation" "$count" "--$implementation" "$directory"
 }
 
 mode=run
 repeat=
 case ${1-} in
-    -h|--help) usage; exit 0 ;;
+    -h|--help) print_usage; exit 0 ;;
     --code-only) mode=check; shift ;;
     --list-versions) mode=versions; shift ;;
     --repeat)
-        case ${2-} in ''|*[!0-9]*) usage >&2; exit 2 ;; esac
+        case ${2-} in ''|*[!0-9]*) print_usage >&2; exit 2 ;; esac
         repeat=$2
         shift 2 ;;
 esac
@@ -136,16 +136,16 @@ fi
 code_status=0
 index=0
 for project do
-    case "$project" in -*) usage >&2; exit 2 ;; esac
+    case "$project" in -*) print_usage >&2; exit 2 ;; esac
     index=$((index + 1))
     destination="$work_dir/$index"
     mkdir "$destination"
     printf '\nChecking generated code in %s\n' "$project"
     if ! (cd "$project" && cargo outlier check --all); then
         code_status=1
-        show_differences
+        show_generated_code_differences
     fi
-    plan_series || exit 2
+    plan_test_series || exit 2
 done
 
 case "$mode" in
@@ -178,7 +178,7 @@ for project do
     cp -R "$project/generated/testcode" "$destination/generated/"
     cd "$destination"
     while read -r name implementation expectation count version; do
-        run_version </dev/null
+        run_test_series_for_library_version </dev/null
     done < series
     cd "$start_dir"
 done
