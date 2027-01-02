@@ -59,6 +59,9 @@ const FIRST_FRAGMENT: u8 = 2;
 /// Flag of the fragment at the end of a message.
 const LAST_FRAGMENT: u8 = 1;
 
+/// Bytes before the user data in an I-DATA value (TSN, SID, reserved, MID and PPID or FSN).
+const PAYLOAD_OFFSET: usize = 16;
+
 /// Fills up the text of a message to the size the test needs. No name contains it.
 const FILLER: char = '.';
 
@@ -96,10 +99,8 @@ impl Chunk {
     /// Reads a 32 bit field. Returns 0 if the chunk is too short, so that a
     /// malformed packet cannot crash the program.
     pub fn u32_at(&self, offset: usize) -> u32 {
-        match self.value.get(offset..offset + 4) {
-            Some(field) => u32::from_be_bytes([field[0], field[1], field[2], field[3]]),
-            None => 0,
-        }
+        let bytes = self.value.get(offset..).unwrap_or_default();
+        bytes.first_chunk().copied().map_or(0, u32::from_be_bytes)
     }
 
     /// Returns the TSN of a DATA chunk or the cumulative TSN of a SACK or a
@@ -417,57 +418,21 @@ impl Diagtool {
         Ok(found)
     }
 
-    /// Returns the first fragment of the message with this name, if it has arrived.
-    fn first_fragment(&self, name: &str) -> Option<&Chunk> {
-        let is_wanted = |c: &&Chunk| self.name_of_message(c).is_some_and(|n| n == name);
-        let mut chunks = self.received.iter().filter(|c| c.is_first_fragment());
-        chunks.find(is_wanted)
-    }
-
-    /// Returns the last fragment of the message that begins with this one, if everything
-    /// up to it has arrived.
-    fn last_fragment<'a>(&'a self, first: &'a Chunk) -> Option<&'a Chunk> {
-        let mut fragment = first;
-        while !fragment.is_last_fragment() {
-            fragment = self.fragment_after(fragment)?;
-        }
-        Some(fragment)
-    }
-
-    /// Returns the next fragment of the same message, if it has arrived.
-    fn fragment_after(&self, fragment: &Chunk) -> Option<&Chunk> {
-        self.received.iter().find(|c| c.continues(fragment))
-    }
-
-    /// Returns the name at the beginning of a message, or `None` if too little of the
-    /// message has arrived. The first fragment can be so short that it cuts the name.
-    fn name_of_message(&self, first: &Chunk) -> Option<String> {
-        let mut fragment = first;
-        let mut text = first.message_text();
-        while !text.contains(FILLER) && !fragment.is_last_fragment() {
-            fragment = self.fragment_after(fragment)?;
-            text.push_str(&fragment.message_text());
-        }
-        Some(text.trim_end_matches(FILLER).to_owned())
-    }
-
-    /// Returns the TSN of the first fragment of a message. `last_tsn` is the TSN of the last
-    /// one, as returned by `wait_message`.
+    /// Returns the TSN of the first fragment, given the TSN of the last one.
     fn first_tsn(&self, last_tsn: u32) -> Result<u32, String> {
-        let is_end = |c: &Chunk| c.tsn() == last_tsn;
         let mut chunks = self.received.iter().filter(|c| c.is_first_fragment());
-        let first = chunks.find(|c| self.last_fragment(c).is_some_and(is_end));
+        let is_end = |(tsn, _)| tsn == last_tsn;
+        let first = chunks.find(|c| message_end(&self.received, c).is_some_and(is_end));
         Ok(first.ok_or("no message ends with this TSN")?.tsn())
     }
 
-    /// Waits until all fragments of the message with this name have arrived, and returns the
-    /// TSN of the last one. Considers everything received since the program was started.
-    pub fn wait_message(&mut self, name: &str) -> Result<u32, String> {
-        let find = |d: &Diagtool| Some(d.last_fragment(d.first_fragment(name)?)?.tsn());
-        self.observe_until(&format!("complete message \"{name}\""), |d| {
-            find(d).is_some()
-        })?;
-        find(self).ok_or(format!("no message \"{name}\""))
+    /// Waits for all fragments and returns the last TSN. A shorter message with the same
+    /// name does not count, even if its last fragment has arrived.
+    pub fn wait_sized_message(&mut self, name: &str, length: usize) -> Result<u32, String> {
+        let find = |d: &Diagtool| find_message(&d.received, name, length);
+        let what = format!("complete message \"{name}\" length={length}");
+        self.observe_until(&what, |d| find(d).is_some())?;
+        find(self).ok_or(format!("no {what}"))
     }
 
     /// Whether the testobject has crashed so far.
@@ -476,7 +441,7 @@ impl Diagtool {
     }
 
     /// Waits until the first fragment of a message has been retransmitted `times` times.
-    /// `last_tsn` is the TSN of its last fragment, as returned by `wait_message`.
+    /// The test knows the message by the TSN of its last fragment.
     pub fn wait_retransmissions(&mut self, last_tsn: u32, times: u32) -> Result<(), String> {
         let tsn = self.first_tsn(last_tsn)?;
         let mut copies = 0; // including the original
@@ -639,6 +604,50 @@ impl Diagtool {
         let time = self.started.elapsed().as_secs_f64() * 1000.0;
         println!("{time:9.3} ms {direction} {text}");
     }
+}
+
+/// Finds a complete message of the expected length. Several messages can have the same
+/// name when the testobject sends it repeatedly.
+fn find_message(chunks: &[Chunk], name: &str, length: usize) -> Option<u32> {
+    for first in chunks.iter().filter(|c| c.is_first_fragment()) {
+        if name_of_message(chunks, first).as_deref() == Some(name)
+            && let Some((tsn, bytes)) = message_end(chunks, first)
+            && bytes == length
+        {
+            return Some(tsn);
+        }
+    }
+    None
+}
+
+/// Returns the last TSN and the total payload length, without joining the fragments.
+fn message_end(chunks: &[Chunk], first: &Chunk) -> Option<(u32, usize)> {
+    let mut fragment = first;
+    let mut length = fragment.value.len().checked_sub(PAYLOAD_OFFSET)?;
+    while !fragment.is_last_fragment() {
+        fragment = fragment_after(chunks, fragment)?;
+        length += fragment.value.len().checked_sub(PAYLOAD_OFFSET)?;
+    }
+    Some((fragment.tsn(), length))
+}
+
+/// Only the beginning is needed to recognize a send. The first fragment can be so
+/// short that it cuts the name.
+fn name_of_message(chunks: &[Chunk], first: &Chunk) -> Option<String> {
+    let mut fragment = first;
+    let mut text = first.message_text();
+    while !text.contains(FILLER) && !fragment.is_last_fragment() {
+        fragment = fragment_after(chunks, fragment)?;
+        text.push_str(&fragment.message_text());
+    }
+    Some(text.trim_end_matches(FILLER).to_owned())
+}
+
+/// Returns the next fragment of the same message, if it has arrived.
+fn fragment_after<'a>(chunks: &'a [Chunk], fragment: &Chunk) -> Option<&'a Chunk> {
+    chunks
+        .iter()
+        .find(|c| c.continues(fragment) && !c.is_first_fragment())
 }
 
 /// Thread that queues all packets. Ends when the socket reports an error, which

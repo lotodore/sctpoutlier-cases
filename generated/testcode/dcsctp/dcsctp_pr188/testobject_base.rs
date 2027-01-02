@@ -8,6 +8,7 @@
 //! `process_event` hands it the packets of the diagtool and the current time, and
 //! `handle_socket_events` sends the packets that dcsctp has created.
 
+use bytes::Bytes;
 use dcsctp::api::{DcSctpSocket, Message, Options, SocketEvent, SocketTime};
 use std::collections::VecDeque;
 use std::io::{Read, Write};
@@ -28,7 +29,7 @@ const MAX_PACKET_SIZE: usize = 65536;
 /// Everything the program waits for, except for the timers of dcsctp.
 enum Event {
     /// An SCTP packet has arrived.
-    Packet(Vec<u8>),
+    Packet(Bytes),
     /// The diagtool has closed the control connection.
     DiagtoolGone,
 }
@@ -138,7 +139,7 @@ impl Testobject {
         // Also handles the timers that have expired.
         self.socket.advance_time(self.now());
         match event {
-            Ok(Event::Packet(packet)) => self.socket.handle_input(packet.into()),
+            Ok(Event::Packet(packet)) => self.socket.handle_input(packet),
             Ok(Event::DiagtoolGone) => self.diagtool_gone = true,
             Err(_) => {} // nothing except the timers
         }
@@ -178,7 +179,8 @@ fn receive_packets(socket: &UdpSocket, events: &Sender<Event>) {
     let mut buffer = [0; MAX_PACKET_SIZE];
     while let Ok(length) = socket.recv(&mut buffer) {
         // Sending only fails when the program is about to end.
-        let _ = events.send(Event::Packet(buffer[..length].to_vec()));
+        let packet = Bytes::copy_from_slice(&buffer[..length]);
+        let _ = events.send(Event::Packet(packet));
     }
 }
 

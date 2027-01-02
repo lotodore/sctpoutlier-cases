@@ -37,28 +37,31 @@ const LAST_LENGTH: usize = 1156;
 
 /// The test from the point of view of the application.
 fn main() -> Result<(), String> {
-    // SPEC: setup   testobj   role=server
-    let mut options = Options::default();
+    let options = Options {
+        // SPEC: setup   testobj   role=server
 
-    // SPEC: setup   testobj   sctp.interleaving=on
-    //
-    // Without interleaving, all fragments of a message follow each other
-    // directly, and dcsctp removes all of them.
-    options.enable_message_interleaving = true;
+        // SPEC: setup   testobj   sctp.interleaving=on
+        //
+        // Without interleaving, all fragments of a message follow each other
+        // directly, and dcsctp removes all of them.
+        enable_message_interleaving: true,
 
-    // SPEC: setup   testobj   sctp.rto=200ms
-    //
-    // Unacknowledged data is retransmitted when the retransmission timeout
-    // (RTO) expires.
-    options.rto_initial = RTO;
-    options.rto_min = RTO;
-    options.rto_max = RTO;
+        // SPEC: setup   testobj   sctp.rto=200ms
+        //
+        // Unacknowledged data is retransmitted when the retransmission timeout
+        // (RTO) expires.
+        rto_initial: RTO,
+        rto_min: RTO,
+        rto_max: RTO,
 
-    // SPEC: setup   testobj   sctp.heartbeat=5*sctp.rto
-    //
-    // If dcsctp does not send anything for this long, it checks the path with a
-    // HEARTBEAT. This shows that it is still alive and has nothing else to do.
-    options.heartbeat_interval = 5 * RTO;
+        // SPEC: setup   testobj   sctp.heartbeat=5*sctp.rto
+        //
+        // If dcsctp does not send anything for this long, it checks the path
+        // with a HEARTBEAT. This shows that it is still alive and has nothing
+        // else to do.
+        heartbeat_interval: 5 * RTO,
+        ..Options::default()
+    };
 
     // Wait until the diagtool has established the association.
     let mut testobject = Testobject::start(TEST_ID, &options)?;
@@ -77,13 +80,13 @@ fn main() -> Result<(), String> {
     // message needs six packets, but dcsctp sends at most four at once.
     // Therefore, the last message gets between its fragments.
     let first_text = filled_up("first", FIRST_LENGTH);
-    testobject.send_message(1, &first_text)?;
+    testobject.send_message(1, first_text)?;
     let second_text = filled_up("second", SECOND_LENGTH);
-    testobject.send_message(1, &second_text)?;
+    testobject.send_message(1, second_text)?;
     let expiring_text = filled_up("expiring", EXPIRING_LENGTH);
-    testobject.send_expiring_message(2, &expiring_text, 2 * RTO)?;
+    testobject.send_expiring_message(2, expiring_text, 2 * RTO)?;
     let last_text = filled_up("last", LAST_LENGTH);
-    testobject.send_message(3, &last_text)?;
+    testobject.send_message(3, last_text)?;
 
     // Report every message until the association ends.
     testobject.report_messages();

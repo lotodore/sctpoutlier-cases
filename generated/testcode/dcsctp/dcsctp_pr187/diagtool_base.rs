@@ -76,10 +76,17 @@ impl Chunk {
     /// Reads a 32 bit field. Returns 0 if the chunk is too short, so that a
     /// malformed packet cannot crash the program.
     pub fn u32_at(&self, offset: usize) -> u32 {
-        match self.value.get(offset..offset + 4) {
-            Some(field) => u32::from_be_bytes([field[0], field[1], field[2], field[3]]),
-            None => 0,
-        }
+        let bytes = self.value.get(offset..).unwrap_or_default();
+        bytes.first_chunk().copied().map_or(0, u32::from_be_bytes)
+    }
+
+    /// Reads complete pairs of 16-bit fields in network byte order.
+    fn pairs_from(&self, offset: usize) -> impl Iterator<Item = [u16; 2]> {
+        let bytes = self.value.get(offset..).unwrap_or_default();
+        let (pairs, _) = bytes.as_chunks::<4>();
+        pairs
+            .iter()
+            .map(|&[a, b, c, d]| [u16::from_be_bytes([a, b]), u16::from_be_bytes([c, d])])
     }
 
     /// Returns the TSN of a DATA chunk or the cumulative TSN of a SACK or a
@@ -144,16 +151,18 @@ impl Chunk {
     /// Returns the entries of a FORWARD-TSN: every stream with abandoned messages and
     /// the last SSN to skip there.
     fn skipped_streams(&self) -> Vec<[u16; 2]> {
-        let entries = self.value.get(4..).unwrap_or(&[]).chunks_exact(4);
-        let entries = entries.map(|e| [[e[0], e[1]], [e[2], e[3]]].map(u16::from_be_bytes));
-        entries.collect()
+        self.pairs_from(4).collect()
+    }
+
+    /// Reads the gap acknowledgement blocks of a SACK, up to the list of duplicate TSNs.
+    fn gap_blocks(&self) -> impl Iterator<Item = [u16; 2]> {
+        let number_of_gaps = (self.u32_at(8) >> 16) as usize;
+        self.pairs_from(12).take(number_of_gaps)
     }
 
     /// Lists the TSNs a SACK reports as received after a gap, for the log.
     fn text_of_gaps(&self) -> String {
-        let blocks = self.value.get(12..).unwrap_or(&[]).chunks_exact(4);
-        let blocks = blocks.map(|b| {
-            let [first, last] = [[b[0], b[1]], [b[2], b[3]]].map(u16::from_be_bytes);
+        let blocks = self.gap_blocks().map(|[first, last]| {
             let tsn = |offset| self.tsn().wrapping_add(u32::from(offset));
             format!("{}-{}", tsn(first), tsn(last))
         });

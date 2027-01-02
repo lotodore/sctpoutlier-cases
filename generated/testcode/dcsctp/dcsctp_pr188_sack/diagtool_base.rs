@@ -79,10 +79,17 @@ impl Chunk {
     /// Reads a 32 bit field. Returns 0 if the chunk is too short, so that a
     /// malformed packet cannot crash the program.
     pub fn u32_at(&self, offset: usize) -> u32 {
-        match self.value.get(offset..offset + 4) {
-            Some(field) => u32::from_be_bytes([field[0], field[1], field[2], field[3]]),
-            None => 0,
-        }
+        let bytes = self.value.get(offset..).unwrap_or_default();
+        bytes.first_chunk().copied().map_or(0, u32::from_be_bytes)
+    }
+
+    /// Reads complete pairs of 16-bit fields in network byte order.
+    fn pairs_from(&self, offset: usize) -> impl Iterator<Item = [u16; 2]> {
+        let bytes = self.value.get(offset..).unwrap_or_default();
+        let (pairs, _) = bytes.as_chunks::<4>();
+        pairs
+            .iter()
+            .map(|&[a, b, c, d]| [u16::from_be_bytes([a, b]), u16::from_be_bytes([c, d])])
     }
 
     /// Returns the TSN of a DATA chunk or the cumulative TSN of a SACK. Both are at
@@ -135,24 +142,30 @@ impl Chunk {
         }
     }
 
+    /// Reads the gap acknowledgement blocks of a SACK, up to the list of duplicate TSNs.
+    fn gap_blocks(&self) -> impl Iterator<Item = [u16; 2]> {
+        let number_of_gaps = (self.u32_at(8) >> 16) as usize;
+        self.pairs_from(12).take(number_of_gaps)
+    }
+
     /// Whether this is a SACK that reports the DATA with this TSN as received, either
     /// with its cumulative TSN or after a gap.
     fn acknowledges(&self, tsn: u32) -> bool {
-        let number_of_gaps = (self.u32_at(8) >> 16) as usize;
-        let blocks = self.value.get(12..).unwrap_or(&[]).chunks_exact(4);
-        let after_gap = blocks.take(number_of_gaps).any(|b| {
-            let [first, last] = [[b[0], b[1]], [b[2], b[3]]].map(u16::from_be_bytes);
-            let distance = tsn.wrapping_sub(self.tsn());
-            (u32::from(first)..=u32::from(last)).contains(&distance)
-        });
-        self.kind == SACK && (self.tsn() >= tsn || after_gap)
+        if self.kind != SACK {
+            return false;
+        }
+        let cumulative = self.tsn();
+        if tsn <= cumulative {
+            return true;
+        }
+        let distance = tsn - cumulative;
+        self.gap_blocks()
+            .any(|[first, last]| (u32::from(first)..=u32::from(last)).contains(&distance))
     }
 
     /// Lists the TSNs a SACK reports as received after a gap, for the log.
     fn text_of_gaps(&self) -> String {
-        let blocks = self.value.get(12..).unwrap_or(&[]).chunks_exact(4);
-        let blocks = blocks.map(|b| {
-            let [first, last] = [[b[0], b[1]], [b[2], b[3]]].map(u16::from_be_bytes);
+        let blocks = self.gap_blocks().map(|[first, last]| {
             let tsn = |offset| self.tsn().wrapping_add(u32::from(offset));
             format!("{}-{}", tsn(first), tsn(last))
         });
@@ -472,10 +485,10 @@ fn receive_reports(control: TcpStream, events: &Sender<Event>) {
     let _ = events.send(Event::TestobjectGone);
 }
 
-/// Creates the text of a message with the given length in bytes. It starts with the
-/// name, so that the message can be recognized.
+/// Pads the message name with dots up to the requested length in bytes.
 pub fn filled_up(name: &str, length: usize) -> String {
-    let mut text = name.to_owned();
+    let mut text = String::with_capacity(length);
+    text.push_str(name);
     while text.len() < length {
         text.push(FILLER);
     }

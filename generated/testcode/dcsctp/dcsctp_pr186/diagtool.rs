@@ -70,7 +70,7 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     // plans to retransmit everything. After a timeout, it may only send one
     // packet until it is acknowledged. This is always the first message. At its
     // third retransmission, the third message has expired.
-    let first_tsn = diagtool.wait_message("first")?;
+    let first_tsn = diagtool.wait_sized_message("first", 1156)?;
     diagtool.wait_retransmissions(first_tsn, 3)?;
 
     // SPEC: send    diagtool  sctp.sack cum_tsn=first.tsn
@@ -81,7 +81,7 @@ fn test(diagtool: &mut Diagtool) -> Result<Outcome, String> {
     // the third message has expired. The last message fills the packet, so the
     // fragments behind it are forgotten.
     diagtool.send_sack_up_to(first_tsn)?;
-    let last_tsn = diagtool.wait_message("last")?;
+    let last_tsn = diagtool.wait_sized_message("last", 1156)?;
     diagtool.wait_retransmissions(last_tsn, 1)?;
 
     // SPEC: resume  diagtool  sctp.sack

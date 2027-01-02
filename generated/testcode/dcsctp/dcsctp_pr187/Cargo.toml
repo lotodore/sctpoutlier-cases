@@ -14,4 +14,5 @@ name = "testobject"
 path = "testobject.rs"
 
 [dependencies]
+bytes = "1"
 dcsctp = "=0.1.18"

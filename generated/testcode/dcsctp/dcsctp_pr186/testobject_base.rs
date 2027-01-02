@@ -8,6 +8,7 @@
 //! `process_event` hands it the packets of the diagtool and the current time, and
 //! `handle_socket_events` sends the packets that dcsctp has created.
 
+use bytes::{Bytes, BytesMut};
 use dcsctp::api::{
     DcSctpSocket, Message, Options, PpId, SendOptions, SocketEvent, SocketTime, StreamId,
 };
@@ -30,7 +31,7 @@ const MAX_PACKET_SIZE: usize = 65536;
 /// Everything the program waits for, except for the timers of dcsctp.
 enum Event {
     /// An SCTP packet has arrived.
-    Packet(Vec<u8>),
+    Packet(Bytes),
     /// The diagtool has sent a line of text, see `sync_with_diagtool`.
     Line(String),
     /// The diagtool has closed the control connection.
@@ -116,7 +117,7 @@ impl Testobject {
     }
 
     /// Sends a text as one message.
-    pub fn send_message(&mut self, sid: u16, text: &str) -> Result<(), String> {
+    pub fn send_message(&mut self, sid: u16, text: impl Into<Bytes>) -> Result<(), String> {
         self.send_with_options(sid, text, &SendOptions::default())
     }
 
@@ -126,7 +127,7 @@ impl Testobject {
     pub fn send_expiring_message(
         &mut self,
         sid: u16,
-        text: &str,
+        text: impl Into<Bytes>,
         lifetime: Duration,
     ) -> Result<(), String> {
         let options = SendOptions {
@@ -140,11 +141,10 @@ impl Testobject {
     fn send_with_options(
         &mut self,
         sid: u16,
-        text: &str,
+        text: impl Into<Bytes>,
         options: &SendOptions,
     ) -> Result<(), String> {
-        let payload = text.as_bytes().to_vec().into();
-        let message = Message::new(StreamId(sid), PpId(0), payload);
+        let message = Message::new(StreamId(sid), PpId(0), text.into());
         self.socket.advance_time(self.now());
         let result = self.socket.send(message, options);
         self.handle_socket_events();
@@ -190,7 +190,7 @@ impl Testobject {
         // Also handles the timers that have expired.
         self.socket.advance_time(self.now());
         match event {
-            Ok(Event::Packet(packet)) => self.socket.handle_input(packet.into()),
+            Ok(Event::Packet(packet)) => self.socket.handle_input(packet),
             Ok(Event::Line(line)) => self.lines.push_back(line),
             Ok(Event::DiagtoolGone) => self.diagtool_gone = true,
             Err(_) => {} // nothing except the timers
@@ -241,7 +241,8 @@ fn receive_packets(socket: &UdpSocket, events: &Sender<Event>) {
     let mut buffer = [0; MAX_PACKET_SIZE];
     while let Ok(length) = socket.recv(&mut buffer) {
         // Sending only fails when the program is about to end.
-        let _ = events.send(Event::Packet(buffer[..length].to_vec()));
+        let packet = Bytes::copy_from_slice(&buffer[..length]);
+        let _ = events.send(Event::Packet(packet));
     }
 }
 
@@ -254,14 +255,12 @@ fn receive_lines(control: TcpStream, events: &Sender<Event>) {
     let _ = events.send(Event::DiagtoolGone);
 }
 
-/// Creates the text of a message with the given length in bytes. It starts with the
-/// name, so that the diagtool can recognize the message, and dots fill it up.
-pub fn filled_up(name: &str, length: usize) -> String {
-    let mut text = name.to_owned();
-    while text.len() < length {
-        text.push('.');
-    }
-    text
+/// Pads the message name with dots up to the requested length in bytes.
+pub fn filled_up(name: &str, length: usize) -> Bytes {
+    let mut payload = BytesMut::with_capacity(length);
+    payload.extend_from_slice(name.as_bytes());
+    payload.resize(length, b'.');
+    payload.freeze()
 }
 
 /// Turns an error of the standard library into text.

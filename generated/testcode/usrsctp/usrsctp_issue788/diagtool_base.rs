@@ -83,10 +83,8 @@ impl Chunk {
     /// Reads a 32 bit field. Returns 0 if the chunk is too short, so that a
     /// malformed packet cannot crash the program.
     pub fn u32_at(&self, offset: usize) -> u32 {
-        match self.value.get(offset..offset + 4) {
-            Some(field) => u32::from_be_bytes([field[0], field[1], field[2], field[3]]),
-            None => 0,
-        }
+        let bytes = self.value.get(offset..).unwrap_or_default();
+        bytes.first_chunk().copied().map_or(0, u32::from_be_bytes)
     }
 
     /// Returns the TSN of a DATA chunk or the cumulative TSN of a SACK. Both are at

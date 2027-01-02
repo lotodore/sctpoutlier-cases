@@ -332,7 +332,8 @@ If something is missing in the language, please open an
 
 ## Authors
 
-Lothar May and Claude Opus 5.6
+Lothar May and Claude Opus
+with Help from GPT Astra
 
 ## License
 

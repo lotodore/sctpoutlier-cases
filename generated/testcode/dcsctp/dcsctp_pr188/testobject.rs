@@ -28,21 +28,24 @@ const RECEIVE_BUFFER_SIZE: usize = 5 * 1024;
 
 /// The test from the point of view of the application.
 fn main() -> Result<(), String> {
-    // SPEC: setup   testobj   role=server
-    let mut options = Options::default();
+    let options = Options {
+        // SPEC: setup   testobj   role=server
 
-    // SPEC: setup   testobj   sctp.rcvbuf=5K
-    //
-    // 5120 bytes instead of 5 MiB, so that a few messages are enough.
-    options.max_receiver_window_buffer_size = RECEIVE_BUFFER_SIZE;
+        // SPEC: setup   testobj   sctp.rcvbuf=5K
+        //
+        // 5120 bytes instead of 5 MiB, so that a few messages are enough.
+        max_receiver_window_buffer_size: RECEIVE_BUFFER_SIZE,
 
-    // SPEC: setup   testobj   sctp.rto=500ms
-    //
-    // The retransmission timeout (RTO), with the initial value that dcsctp has
-    // by default. Here, it only defines how long the test waits at the end.
-    options.rto_initial = RTO;
-    options.rto_min = RTO;
-    options.rto_max = RTO;
+        // SPEC: setup   testobj   sctp.rto=500ms
+        //
+        // The retransmission timeout (RTO), with the initial value that dcsctp
+        // has by default. Here, it only defines how long the test waits at the
+        // end.
+        rto_initial: RTO,
+        rto_min: RTO,
+        rto_max: RTO,
+        ..Options::default()
+    };
 
     // Wait until the diagtool has established the association.
     let mut testobject = Testobject::start(TEST_ID, &options)?;
