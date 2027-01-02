@@ -1,6 +1,8 @@
 # sctpoutlier-specs
 
-Reproduces SCTP bugs in usrsctp, dcsctp and WebRTC, packet by packet. Start here to
+Reproduces SCTP bugs in [usrsctp](https://github.com/sctplab/usrsctp), [dcsctp](https://github.com/webrtc/dcsctp)
+and the [C++ version of dcsctp](https://webrtc.googlesource.com/src/+/refs/heads/main/net/dcsctp/), packet by packet.
+Start here to
 
 - [run one of the tests](#tests), the generated code is in this repository,
 - [write a test](#write-your-own-test) for another SCTP bug, with or without AI,
@@ -14,10 +16,9 @@ Every test consists of two small programs that run against each other:
 - the **diagtool** (Rust) sends hand-made SCTP packets over UDP and can deviate from
   the protocol wherever the test needs it,
 - the **testobject** is an ordinary application on top of the implementation under test:
-  [usrsctp](https://github.com/sctplab/usrsctp) (C),
-  [dcsctp](https://github.com/webrtc/dcsctp) (Rust) or cppdcsctp, which is our name for
-  the [C++ version of dcsctp](https://webrtc.googlesource.com/src/+/refs/heads/main/net/dcsctp/)
-  in WebRTC.
+  usrsctp (C),
+  dcsctp (Rust) or cppdcsctp, which is our name for the SCTP implementation in
+  [WebRTC](https://webrtc.googlesource.com).
 
 Every test was made for one of these implementations, and its name says which one. The
 others run the same test as a cross-check, nothing is expected to be reproduced there.
@@ -262,7 +263,7 @@ Regenerate the code after editing the header because it changes the test ID.
 
 `tools/check-all.sh --list-versions` checks the code and lists the libraries needed
 by all tests. A dash means the default installation of usrsctp, the dcsctp version
-in `Cargo.lock` or the default version of the [WebRTC build script](#cppdcsctp).
+in `Cargo.lock` or the default version of the [cppdcsctp build script](#cppdcsctp).
 Install usrsctp if needed or point `USRSCTP_PREFIX` at its installation directory.
 
 For other versions, the script expects an installation of usrsctp, a dcsctp
@@ -271,11 +272,15 @@ The default base directory is the parent of this repository. For commits, existi
 directories named with the first seven digits also work. `CPPDCSCTP_DIR` overrides
 the base directory for cppdcsctp builds only.
 
-To prepare a fresh directory as in CI, run the following from the repository root.
-If the list includes cppdcsctp, `prepare-versions.sh` fetches the [WebRTC build
-script](#cppdcsctp) once with Git and uses it for all requested WebRTC versions.
-[tools/sctpoutlier.rev](tools/sctpoutlier.rev) pins the commit for both the build
-script and the generator in CI. Building a specific usrsctp version also needs CMake.
+If the list includes cppdcsctp, `tools/prepare-versions.sh` fetches the
+[cppdcsctp build script](#cppdcsctp) from sctpoutlier HEAD once for all requested
+WebRTC versions. Building a specific usrsctp version also needs CMake.
+
+CI sets `SCTPOUTLIER_COMMIT` to the HEAD it checked out for the generator so the
+download matches the build script in the cache key. It reuses cached libraries
+when the version list, `tools/prepare-versions.sh` and the build script are unchanged.
+
+To prepare a fresh directory locally, run the following from the repository root.
 
 ```
 export SCTP_VERSIONS_DIR="$(mktemp -d)"

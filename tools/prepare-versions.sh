@@ -11,13 +11,16 @@ checkout_git_revision() {
 }
 
 prepare_cppdcsctp() {
-    local target="$1" version="$2" revision
-    local builder="$source_dir/tools/build-cppdcsctp.sh"
+    local target="$1" version="$2"
 
-    # Fetch the pinned build script once for all WebRTC versions.
-    if [ ! -f "$builder" ]; then
-        revision=$(cat "$tools_dir/sctpoutlier.rev")
-        checkout_git_revision "$source_dir" https://github.com/lotodore/sctpoutlier.git "$revision"
+    # Fetch once. CI uses the same commit it used for the library cache key.
+    if [ -z "$builder" ]; then
+        source_dir=$(mktemp -d "${TMPDIR:-/tmp}/sctpoutlier.XXXXXXXX")
+        trap 'rm -rf "$source_dir"' EXIT
+        trap 'exit 1' HUP INT TERM
+        checkout_git_revision "$source_dir" https://github.com/lotodore/sctpoutlier.git \
+            "${SCTPOUTLIER_COMMIT:-HEAD}"
+        builder="$source_dir/tools/build-cppdcsctp.sh"
     fi
 
     if [ "$version" = tested ]; then
@@ -78,10 +81,7 @@ if [ "$#" -ne 0 ]; then
 fi
 : "${SCTP_VERSIONS_DIR:?Set SCTP_VERSIONS_DIR to the destination directory}"
 
-tools_dir=$(cd -P "$(dirname "$0")" && pwd)
-source_dir=$(mktemp -d "${TMPDIR:-/tmp}/sctpoutlier.XXXXXXXX")
-trap 'rm -rf "$source_dir"' EXIT
-trap 'exit 1' HUP INT TERM
+builder=
 
 # Keep git and build tools from reading subsequent entries in the list.
 while read -r implementation version; do

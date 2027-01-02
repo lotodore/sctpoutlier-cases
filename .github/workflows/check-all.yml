@@ -24,10 +24,16 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check out sctpoutlier
+        id: sctpoutlier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: lotodore/sctpoutlier
+          path: sctpoutlier
+          persist-credentials: false
+
       - name: Install the generator
-        run: |
-          cargo install --locked --git https://github.com/lotodore/sctpoutlier.git \
-            --rev "$(cat tools/sctpoutlier.rev)" sctpoutlier
+        run: cargo install --locked --path sctpoutlier
 
       - name: Check specifications and collect required versions
         id: versions
@@ -48,12 +54,13 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/libraries
-          key: libraries-ubuntu-24.04-${{ steps.versions.outputs.key }}-${{ hashFiles('tools/prepare-versions.sh', 'tools/sctpoutlier.rev') }}
+          key: libraries-ubuntu-24.04-${{ steps.versions.outputs.key }}-${{ hashFiles('tools/prepare-versions.sh', 'sctpoutlier/tools/build-cppdcsctp.sh') }}
 
       - name: Prepare versions from the specification headers
         if: steps.libraries.outputs.cache-hit != 'true'
         env:
           SCTP_VERSIONS_DIR: ${{ runner.temp }}/libraries
+          SCTPOUTLIER_COMMIT: ${{ steps.sctpoutlier.outputs.commit }}
         run: tools/prepare-versions.sh < "$RUNNER_TEMP/versions"
 
       - name: Run test series
